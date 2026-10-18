@@ -1,0 +1,32 @@
+// ⟦ZUKO⟧ NEXUS-MD — entry point
+import './lib/zuko.quiet.js' // must stay first: hides Signal key dumps from the logs
+import { zukoCfg } from './config/zuko.config.js'
+import { zukoHub, ZUKO_SIG } from './core/zuko.hub.js'
+import { zukoLoadCommands } from './commands/index.js'
+import { zukoServe } from './core/zuko.pair.js'
+import { zukoResumeAll } from './core/zuko.sock.js'
+import { zukoAuthInit } from './core/zuko.auth.js'
+import { zukoStoreInit } from './lib/zuko.store.js'
+import { zukoLog } from './lib/zuko.utils.js'
+
+if (zukoHub.sig !== ZUKO_SIG) throw new Error('ZUKO signature missing — core tampered')
+
+console.log(`
+  ╔══════════════════════════════╗
+  ║   𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸           ║
+  ║   engraved by  ⓅⓇⒾⓃⒸⒺ      ║
+  ╚══════════════════════════════╝
+`)
+
+const ignorable = ['Connection Closed', 'Timed Out', 'rate-overlimit', 'item-not-found', 'Socket connection timeout']
+process.on('unhandledRejection', (r) => { if (!ignorable.some((e) => String(r).includes(e))) zukoLog.err('unhandledRejection:', r) })
+process.on('uncaughtException', (e) => { if (!ignorable.some((x) => String(e).includes(x))) zukoLog.err('uncaughtException:', e?.stack || e) })
+
+for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, () => { zukoLog.warn(`${sig} — bye`); process.exit(0) })
+
+await zukoAuthInit()
+await zukoStoreInit()
+await zukoLoadCommands()
+zukoServe()
+await zukoResumeAll()
+zukoLog.ok(`${zukoCfg.botName} ready`)
