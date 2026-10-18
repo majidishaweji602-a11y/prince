@@ -1,0 +1,377 @@
+// ⟦ZUKO⟧ message router — text, button taps, list taps → command
+import { zukoCfg } from '../config/zuko.config.js'
+import { zukoHub } from './zuko.hub.js'
+import { zukoReactChannel } from './zuko.newsletter.js'
+import { zukoSendButtons } from './zuko.buttons.js'
+import { zukoNumber, zukoLog } from '../lib/zuko.utils.js'
+import { zukoGet, zukoSet } from '../lib/zuko.store.js'
+import { zukoGroupHooks } from '../lib/zuko.grouphooks.js'
+import { zukoGroup } from '../lib/zuko.admin.js'
+import { zukoIsExempt, zukoPunish } from '../lib/zuko.shield.js'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// peel ephemeral / view-once / edited wrappers
+function unwrap(m) {
+  let cur = m
+  for (let i = 0; i < 5 && cur; i++) {
+    const inner =
+      cur.ephemeralMessage?.message ||
+      cur.viewOnceMessage?.message ||
+      cur.viewOnceMessageV2?.message ||
+      cur.viewOnceMessageV2Extension?.message ||
+      cur.documentWithCaptionMessage?.message ||
+      cur.editedMessage?.message?.protocolMessage?.editedMessage
+    if (!inner) break
+    cur = inner
+  }
+  return cur
+}
+
+// text typed by the user OR the id of the button/row they tapped
+export function zukoText(m) {
+  if (!m) return ''
+  if (m.conversation) return m.conversation
+  if (m.extendedTextMessage?.text) return m.extendedTextMessage.text
+  if (m.imageMessage?.caption) return m.imageMessage.caption
+  if (m.videoMessage?.caption) return m.videoMessage.caption
+  if (m.buttonsResponseMessage?.selectedButtonId) return m.buttonsResponseMessage.selectedButtonId
+  if (m.templateButtonReplyMessage?.selectedId) return m.templateButtonReplyMessage.selectedId
+  if (m.listResponseMessage?.singleSelectReply?.selectedRowId) return m.listResponseMessage.singleSelectReply.selectedRowId
+  const flow = m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson
+  if (flow) { try { return JSON.parse(flow).id || '' } catch {} }
+  return ''
+}
+
+// whole-word, case-insensitive match against the account's banned-word list
+const BACKSLASH_SPECIALS = /[.*+?^${}()|[\]\\]/g
+function hasBadWord(text, words) {
+  const t = text.toLowerCase()
+  return words.some((w) => {
+    const esc = w.replace(BACKSLASH_SPECIALS, '\\$&')
+    return new RegExp(`(^|[^\\p{L}\\p{N}])${esc}($|[^\\p{L}\\p{N}])`, 'u').test(t)
+  })
+}
+
+const recentMessages = globalThis.__zukoRecentMessages ??= new Map()
+const mediaType = (m) => m && Object.keys(m).find(k => /^(image|video|audio|sticker|document)Message$/.test(k))
+const unwrapViewOnce = (m) => {
+  let cur = m
+  for (let i = 0; i < 5 && cur; i++) {
+    const inner = cur.viewOnceMessage?.message || cur.viewOnceMessageV2?.message ||
+      cur.viewOnceMessageV2Extension?.message || cur.ephemeralMessage?.message
+    if (!inner) break
+    cur = inner
+  }
+  return cur
+}
+
+async function sendOwnerCopy(session, original, title, body) {
+  const sock = session.sock
+  const ownerJid = `${session.number}@s.whatsapp.net`
+  try {
+    const content = original?.message || {}
+    const m = content.ephemeralMessage?.message || content.viewOnceMessageV2?.message || content.viewOnceMessage?.message || content
+    const t = mediaType(m)
+    await sock.sendMessage(ownerJid, { text: `${title}\\n${body}` })
+    if (t) {
+      const { downloadContentFromMessage } = await import('@rennzsync/baileys')
+      const stream = await downloadContentFromMessage(m[t], t.replace('Message','').toLowerCase())
+      const chunks=[]; for await (const c of stream) chunks.push(c)
+      const buffer=Buffer.concat(chunks)
+      const payload = t === 'imageMessage' ? { image: buffer, caption: m[t].caption || title } :
+        t === 'videoMessage' ? { video: buffer, caption: m[t].caption || title } :
+        t === 'audioMessage' ? { audio: buffer, mimetype: m[t].mimetype || 'audio/mpeg' } :
+        t === 'stickerMessage' ? { sticker: buffer } :
+        { document: buffer, mimetype: m[t].mimetype, fileName: m[t].fileName || 'deleted-media' }
+      await sock.sendMessage(ownerJid, payload)
+    }
+  } catch (e) { zukoLog.warn(`owner archive failed: ${e.message}`) }
+}
+
+// true if the message is a view-once photo/video/voice note
+function isViewOnce(m) {
+  let cur = m
+  for (let i = 0; i < 5 && cur; i++) {
+    if (cur.viewOnceMessage || cur.viewOnceMessageV2 || cur.viewOnceMessageV2Extension) return true
+    const t = mediaType(cur)
+    if (t && cur[t]?.viewOnce) return true
+    cur = cur.ephemeralMessage?.message
+  }
+  return false
+}
+
+// Send ONLY the media to the owner's DM — no header text, no extra caption. Returns true on success.
+async function sendOwnerMedia(session, original) {
+  try {
+    const m = unwrapViewOnce(original?.message || {})
+    const t = mediaType(m)
+    if (!t) return false
+    const { downloadContentFromMessage } = await import('@rennzsync/baileys')
+    const stream = await downloadContentFromMessage(m[t], t.replace('Message', '').toLowerCase())
+    const chunks = []
+    for await (const c of stream) chunks.push(c)
+    const buffer = Buffer.concat(chunks)
+    const cap = m[t].caption ? { caption: m[t].caption } : {}
+    const payload =
+      t === 'imageMessage' ? { image: buffer, ...cap } :
+      t === 'videoMessage' ? { video: buffer, ...cap } :
+      t === 'audioMessage' ? { audio: buffer, mimetype: m[t].mimetype || 'audio/mpeg', ptt: !!m[t].ptt } :
+      t === 'stickerMessage' ? { sticker: buffer } :
+      { document: buffer, mimetype: m[t].mimetype, fileName: m[t].fileName || 'file' }
+    await session.sock.sendMessage(`${session.number}@s.whatsapp.net`, payload)
+    return true
+  } catch (e) { zukoLog.warn(`secret vv failed: ${e.message}`); return false }
+}
+
+const statusReacted = new Set()
+
+export async function zukoHandle(session, upsert) {
+  if (upsert.type !== 'notify') return
+  const { sock } = session
+
+  for (const msg of upsert.messages || []) {
+    let cmdRunning = false
+    try {
+      if (!msg?.message || !msg.key) continue
+      const jid = msg.key.remoteJid
+      if (!jid) continue
+
+      // Archive revoke/edit protocol events for the linked account owner.
+      const protocol = msg.message.protocolMessage
+      if (protocol?.key && ([ 'REVOKE', 'MESSAGE_EDIT' ].includes(String(protocol.type)) || protocol.type === 0 || protocol.type === 14)) {
+        const oldKey = protocol.key
+        const cacheKey = `${session.number}:${oldKey.remoteJid}:${oldKey.id}`
+        const cached = recentMessages.get(cacheKey)
+        if ((protocol.type === 'REVOKE' || protocol.type === 0) && zukoGet(session.number, 'antidelete', false) && cached)
+          await sendOwnerCopy(session, cached, '🗑️ Deleted message', `Chat: ${oldKey.remoteJid}\\nFrom: ${cached.key?.participant || oldKey.remoteJid}`)
+        if (protocol.type === 'MESSAGE_EDIT' && zukoGet(session.number, 'antiedit', false)) {
+          await sendOwnerCopy(session, msg, '✏️ Edited message (new version)', `Chat: ${oldKey.remoteJid}`)
+          if (cached) await sendOwnerCopy(session, cached, '✏️ Edited message (previous version)', `Chat: ${oldKey.remoteJid}`)
+        }
+        continue
+      }
+      if (jid === 'status@broadcast') {
+        // Auto status react: view the status, then react with a random configured emoji.
+        if (zukoGet(session.number, 'autostatusreact', false) && !msg.key.fromMe && msg.key.id) {
+          const dedupe = `${session.number}:${msg.key.id}`
+          if (!statusReacted.has(dedupe)) {
+            statusReacted.add(dedupe)
+            if (statusReacted.size > 2000) statusReacted.delete(statusReacted.values().next().value)
+            const poster = msg.key.participant || msg.participant
+            const emojis = zukoGet(session.number, 'autostatusreact:emojis', ['❤️','🔥','😍','💯','✨','👏','😂','🙌'])
+            const text = emojis[Math.floor(Math.random() * emojis.length)]
+            if (poster) {
+              setTimeout(async () => {
+                // WhatsApp identifies posters by LID. The status audience needs plain (device-less) JIDs,
+                // and ideally the poster's phone JID, so resolve LID → phone number through Baileys' LID map.
+                const bare = (j) => (j ? `${String(j).split('@')[0].split(':')[0]}@${String(j).split('@')[1] || 's.whatsapp.net'}` : null)
+                const own = `${session.number}@s.whatsapp.net`
+                let posterPn = [msg.key.participantAlt, poster].find((j) => j && j.endsWith('@s.whatsapp.net'))
+                if (!posterPn && poster.endsWith('@lid')) {
+                  try { posterPn = await sock.signalRepository?.lidMapping?.getPNForLID?.(poster) } catch {}
+                }
+                const posterLid = poster.endsWith('@lid') ? poster : null
+                const full = [...new Set([bare(posterPn), bare(posterLid), own, bare(sock.user?.lid)].filter(Boolean))]
+                const pnOnly = [...new Set([bare(posterPn), own].filter(Boolean))]
+                try {
+                  await sock.readMessages([msg.key])
+                } catch (e) { zukoLog.warn(`autostatusreact view failed: ${e?.message || e}`) }
+                const reactKey = { remoteJid: 'status@broadcast', id: msg.key.id, participant: poster, fromMe: false }
+                for (const list of (posterPn ? [pnOnly, full] : [full])) {
+                  try {
+                    await sock.sendMessage('status@broadcast', { react: { text, key: reactKey } }, { statusJidList: list })
+                    zukoLog.info?.(`autostatusreact: reacted ${text} to status ${msg.key.id} from ${poster} (audience: ${list.join(', ')})`)
+                    return
+                  } catch (e) { zukoLog.warn(`autostatusreact send failed (${list.length} jids): ${e?.message || e}`) }
+                }
+              }, 1500 + Math.floor(Math.random() * 2500))
+            }
+          }
+        }
+        if (zukoGet(session.number, 'savestatus', false) && !msg.key.fromMe) {
+          const senderJid = msg.key.participant || msg.key.remoteJid
+          await sendOwnerCopy(session, msg, '📥 Saved WhatsApp status', `From: ${senderJid}`)
+        }
+        continue
+      }
+      // Secret view-once save: react 🌚 to a view-once message to send its media to this account owner's DM.
+      const reaction = msg.message.reactionMessage
+      if (reaction?.text === '🌚' && reaction?.key?.id && zukoGet(session.number, 'viewonce', true)) {
+        const targetKey = `${session.number}:${reaction.key.remoteJid || jid}:${reaction.key.id}`
+        const target = recentMessages.get(targetKey)
+        if (target) await sendOwnerCopy(session, target, '🌚 Secret view-once', `Chat: ${reaction.key.remoteJid || jid}`)
+        continue
+      }
+
+      const cacheKey = `${session.number}:${jid}:${msg.key.id}`
+      recentMessages.set(cacheKey, msg)
+      if (recentMessages.size > 2000) recentMessages.delete(recentMessages.keys().next().value)
+      if (zukoGet(session.number, 'autoread', false) && !msg.key.fromMe) {
+        try { await sock.readMessages([msg.key]) } catch {}
+      }
+      if (zukoGet(session.number, 'autoreact', false) && !msg.key.fromMe) {
+        const emojis = ['❤️','🔥','👍','😂','✨','💯']
+        try { await sock.sendMessage(jid, { react: { text: emojis[Math.floor(Math.random()*emojis.length)], key: msg.key } }) } catch {}
+      }
+      if (jid.endsWith('@g.us') && !msg.key.fromMe) {
+        const c = unwrap(msg.message)
+        if (zukoGet(session.number, 'antisticker', false) && c.stickerMessage) {
+          try { await sock.sendMessage(jid, { delete: msg.key }) } catch {}
+          continue
+        }
+        const txt = zukoText(c)
+        // antilink: links from non-admins -> delete + warn (admins/owner/sudo are exempt)
+        if (zukoGet(session.number, 'antilink', false) && /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/)/i.test(txt)) {
+          if (!(await zukoIsExempt(sock, session, jid, msg))) {
+            await zukoPunish(sock, session, jid, msg, 'antilink', 'links are not allowed')
+            continue
+          }
+        }
+        if (zukoGet(session.number, 'antibadword', false) && txt && hasBadWord(txt, zukoGet(session.number, 'badwords', []))) {
+          try { await sock.sendMessage(jid, { delete: msg.key }) } catch {}
+          continue
+        }
+        // contextInfo can live on any message type (text, image caption, video caption...)
+        const ctxInfo = Object.values(c || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
+        const mentions = ctxInfo?.mentionedJid || []
+        if (zukoGet(session.number, 'antitag', false) && mentions.length >= zukoGet(session.number, 'antitag:max', 5)) {
+          if (!(await zukoIsExempt(sock, session, jid, msg))) {
+            await zukoPunish(sock, session, jid, msg, 'antitag', 'mass tagging is not allowed')
+            continue
+          }
+        }
+        // antigroupmention: messages that @mention a group
+        const groupMentioned = (ctxInfo?.groupMentions?.length > 0) || !!c.groupMentionedMessage || !!c.groupStatusMentionMessage
+        if (zukoGet(session.number, 'antigroupmention', false) && groupMentioned) {
+          if (!(await zukoIsExempt(sock, session, jid, msg))) {
+            await zukoPunish(sock, session, jid, msg, 'antigroupmention', 'group mentions are not allowed')
+            continue
+          }
+        }
+      }
+
+      // channel posts → auto-react, never a command
+      if (zukoReactChannel(session, msg)) continue
+
+      // Jail: a jailed member's messages are deleted on sight (needs bot admin). Never reaches commands.
+      if (jid.endsWith('@g.us') && !msg.key.fromMe) {
+        const jailed = zukoGet(session.number, `jail:${jid}`, [])
+        if (jailed.length) {
+          const who = [msg.key.participant, msg.key.participantAlt].filter(Boolean).map(zukoNumber)
+          if (jailed.some((j) => j.ids.some((i) => who.includes(i)))) {
+            try { await sock.sendMessage(jid, { delete: msg.key }) } catch {}
+            continue
+          }
+        }
+      }
+
+      if (await zukoGroupHooks({ sock, session, jid, msg })) continue
+
+      const content = unwrap(msg.message)
+      const raw = zukoText(content).trim()
+      if (!raw) continue
+
+      // Secret 🌚: the account owner replies "🌚" to a VIEW-ONCE message → only the media lands in the owner's DM.
+      // The bot sends nothing in the chat; the 🌚 reply is removed. Any other 🌚 (not on a view-once, or not the owner) is ignored.
+      if (raw === '🌚') {
+        const fromOwner = !!msg.key.fromMe || zukoNumber(msg.key.participant || jid) === session.number
+        const ctx = Object.values(content || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
+        if (fromOwner && ctx?.stanzaId) {
+          const cached = recentMessages.get(`${session.number}:${jid}:${ctx.stanzaId}`)
+          const target = cached || (ctx.quotedMessage ? { key: { remoteJid: jid, id: ctx.stanzaId, participant: ctx.participant }, message: ctx.quotedMessage } : null)
+          if (target && isViewOnce(target.message) && await sendOwnerMedia(session, target)) {
+            try { await sock.sendMessage(jid, { delete: msg.key }) } catch {}
+            continue
+          }
+        }
+      }
+
+      // Secret emoji → video from /assets. Exact emoji only, any user, private or public mode, no prefix needed.
+      {
+        const key = raw.replace(/\uFE0F/g, '')
+        const entry = Object.entries(zukoCfg.secretVideos || {}).find(([emoji]) => emoji.replace(/\uFE0F/g, '') === key)
+        if (entry) {
+          const senderNum = zukoNumber(msg.key.participant || jid)
+          const isOwnerMsg = !!msg.key.fromMe || [session.number, ...zukoCfg.owners].includes(senderNum)
+          if (isOwnerMsg || !zukoGet(session.number, 'banned', []).includes(senderNum)) {
+            const file = path.join(zukoCfg.assetsDir, path.basename(entry[1]))
+            if (fs.existsSync(file)) {
+              try { await sock.sendMessage(jid, { video: { url: file }, mimetype: 'video/mp4' }, { quoted: msg }) } catch (e) { zukoLog.warn(`secret video failed: ${e?.message || e}`) }
+            } else {
+              zukoLog.warn(`secret video missing: ${file}`)
+            }
+            continue
+          }
+        }
+      }
+
+      // Per-account prefix override: unset = configured defaults, '' = no prefix.
+      const prefixSetting = zukoGet(session.number, 'prefix', undefined)
+      let prefix
+      let commandText
+      if (prefixSetting === '') {
+        prefix = ''
+        commandText = raw
+      } else if (typeof prefixSetting === 'string' && prefixSetting.length > 0) {
+        if (!raw.startsWith(prefixSetting)) continue
+        prefix = prefixSetting
+        commandText = raw.slice(prefixSetting.length).trim()
+      } else {
+        prefix = zukoCfg.prefixes.find((p) => raw.startsWith(p))
+        if (!prefix) continue
+        commandText = raw.slice(prefix.length).trim()
+      }
+
+      const [name, ...args] = commandText.split(/\s+/)
+      const cmd = zukoHub.commands.get(name?.toLowerCase())
+      if (!cmd) continue
+
+      const sender = msg.key.participant || (msg.key.fromMe ? sock.user?.id : jid)
+
+      // ── the "zuko" context every command receives ──
+      const zuko = {
+        sock,                        // zuko.sock → the live socket
+        session,
+        msg,
+        jid,
+        sender,
+        prefix,
+        command: name?.toLowerCase(),
+        args,
+        text: args.join(' '),
+        isGroup: jid.endsWith('@g.us'),
+        // every linked account owns its own bot (+ the global owner from config)
+        // real owner = this account, its phone, or the global owner; sudo users are treated as owner for commands
+        isRealOwner: !!msg.key.fromMe || [session.number, ...zukoCfg.owners].includes(zukoNumber(sender)),
+        isSudo: zukoGet(session.number, 'sudo', []).includes(zukoNumber(sender)),
+        isOwner: !!msg.key.fromMe || [session.number, ...zukoCfg.owners, ...zukoGet(session.number, 'sudo', [])].includes(zukoNumber(sender)),
+        isAdmin: false, // is the sender a group admin (owner/sudo count as admin) — filled in below for groups
+        mode: zukoGet(session.number, 'mode', 'public'),
+        reply: (text) => sock.sendMessage(jid, { text }, { quoted: msg }),
+        react: (emoji) => sock.sendMessage(jid, { react: { text: emoji, key: msg.key } }),
+        buttons: (opts) => zukoSendButtons(zuko, opts)
+      }
+
+      if (zuko.mode === 'private' && !zuko.isOwner) continue
+      if (!zuko.isOwner && zukoGet(session.number, 'banned', []).includes(zukoNumber(sender))) continue
+      if (zukoGet(session.number, 'autotyping', false)) { try { await sock.sendPresenceUpdate('composing', jid) } catch {} }
+      if (cmd.owner && !zuko.isOwner) { await zuko.reply('⛔ Owner only.'); continue }
+      zuko.isAdmin = zuko.isOwner
+      if (zuko.isGroup) {
+        try { const g = await zukoGroup({ ...zuko, isAdmin: undefined }); zuko.groupMeta = g.meta; zuko.isAdmin = g.senderAdmin } catch {}
+      }
+      cmdRunning = true
+      await cmd.run(zuko)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      if (cmdRunning) {
+        const text = /forbidden|not-authorized|403|admin/i.test(message) ? '🤖 I need to be a group admin to do that.' : `❌ Something went wrong: ${message.slice(0, 120)}`
+        try { await sock.sendMessage(msg.key.remoteJid, { text }, { quoted: msg }) } catch {}
+      }
+      const stack = e instanceof Error && e.stack ? e.stack.split('\n').slice(0, 6).join('\n') : ''
+      zukoLog.err(`handler error: ${message}${stack ? `\n${stack}` : ''}`)
+    }
+  }
+      }
+                  

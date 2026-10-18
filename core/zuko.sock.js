@@ -1,0 +1,288 @@
+// ⟦ZUKO⟧ zuko.sock — builds and babysits one WhatsApp socket per linked number
+import { zukoCard } from '../lib/zuko.frame.js'
+import pino from 'pino'
+import {
+  zukoMakeSock, zukoKeyStore, zukoLatestVersion, ZukoDisconnect, ZukoBrowsers
+} from './zuko.baileys.js'
+import { zukoCfg } from '../config/zuko.config.js'
+import { zukoAuth, zukoIsRegistered, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
+import { zukoHub } from './zuko.hub.js'
+import { zukoHandle } from './zuko.handler.js'
+import { zukoFollowChannels, zukoAutoJoinGroups } from './zuko.newsletter.js'
+import { zukoSleep, zukoLog } from '../lib/zuko.utils.js'
+import { zukoGet } from '../lib/zuko.store.js'
+
+const logger = pino({ level: 'silent' })
+
+// Recent messages, so WhatsApp retry requests can be answered (getMessage) instead of
+// leaving the other side stuck on "Waiting for this message".
+const MSG_CACHE_MAX = 1500
+const msgCache = new Map()
+function zukoRemember(msg) {
+  const id = msg?.key?.id
+  if (!id || !msg.message) return
+  msgCache.delete(id)
+  msgCache.set(id, msg.message)
+  if (msgCache.size > MSG_CACHE_MAX) msgCache.delete(msgCache.keys().next().value)
+}
+
+// Minimal cache with the get/set/del/flushAll shape Baileys expects for retry counters.
+function zukoRetryCache() {
+  const m = new Map()
+  return {
+    get: (k) => m.get(k),
+    set: (k, v) => { if (m.size > 5000) m.clear(); m.set(k, v) },
+    del: (k) => { m.delete(k) },
+    flushAll: () => m.clear()
+  }
+}
+
+export async function zukoDropSession(number) {
+  const s = zukoHub.sessions.get(number)
+  if (s) { s.closed = true; try { s.sock?.end?.(undefined) } catch {} }
+  zukoHub.sessions.delete(number)
+  await zukoDeleteAuth(number)
+}
+
+export { zukoIsRegistered }
+
+/**
+ * Request a pairing code with bounded retries. A single early request often
+ * fails while WhatsApp's socket is still negotiating, so retry transient errors.
+ */
+async function zukoRequestPairingCode(number, session, sock, creds) {
+  if (session.pairCodePromise) return session.pairCodePromise
+  session.pairCodePromise = (async () => {
+    const delays = [2000, 2500, 3500, 5000, 6000]
+    let lastError = 'WhatsApp did not return a pairing code.'
+    for (let attempt = 0; attempt < delays.length; attempt++) {
+      await zukoSleep(delays[attempt])
+      if (session.sock !== sock || session.closed || session.opened || creds.registered) {
+        if (session.opened || creds.registered) {
+          zukoHub.pair.delete(number)
+        } else if (session.sock !== sock || session.closed) {
+          zukoHub.pair.set(number, {
+            status: 'error',
+            error: 'The WhatsApp connection closed before a pairing code could be generated. Please try again.',
+            at: Date.now()
+          })
+        }
+        return
+      }
+      try {
+        const rawCode = await sock.requestPairingCode(number)
+        if (!rawCode) throw new Error('WhatsApp returned an empty pairing code.')
+        const code = String(rawCode).match(/.{1,4}/g)?.join('-') || String(rawCode)
+        zukoHub.pair.set(number, { status: 'ready', code, at: Date.now() })
+        zukoLog.ok(`pairing code generated for ${number}`)
+        return
+      } catch (e) {
+        lastError = e?.message || String(e)
+        zukoLog.warn(`pairing code attempt ${attempt + 1}/${delays.length} failed for ${number}: ${lastError}`)
+      }
+    }
+    zukoHub.pair.set(number, { status: 'error', error: lastError, at: Date.now() })
+    zukoLog.err(`pairing code failed for ${number}: ${lastError}`)
+  })().finally(() => { session.pairCodePromise = null })
+  return session.pairCodePromise
+}
+
+/**
+ * Start (or resume) the socket for `number`.
+ * wantCode: request a pairing code (first-time link from the web panel).
+ */
+export async function zukoStartSock(number, { wantCode = false } = {}) {
+  const live = zukoHub.sessions.get(number)
+  if (live && !live.closed) {
+    // Do not silently return a live, unregistered socket while leaving the
+    // web page's pairing status stuck at "pending".
+    if (wantCode && live.sock && !live.opened && !live.creds?.registered) {
+      if (!zukoHub.pair.has(number)) zukoHub.pair.set(number, { status: 'pending', at: Date.now() })
+      zukoRequestPairingCode(number, live, live.sock, live.creds).catch((e) => {
+        zukoHub.pair.set(number, { status: 'error', error: e?.message || String(e), at: Date.now() })
+      })
+    }
+    return live
+  }
+  if (!live && zukoHub.sessions.size >= zukoCfg.maxSessions) throw new Error('Session limit reached')
+
+  const { state, saveCreds } = await zukoAuth(number)
+
+  let version
+  try { ({ version } = await zukoLatestVersion()) } catch { /* use the fork's default */ }
+
+  const session = live || { number, startedAt: Date.now(), retries: 0 }
+  session.closed = false
+  session.opened = false
+  session.creds = state.creds
+  zukoHub.sessions.set(number, session)
+
+  const sock = zukoMakeSock({
+    ...(version ? { version } : {}),
+    logger,
+    printQRInTerminal: false,
+    browser: ZukoBrowsers.ubuntu('Chrome'),
+    auth: { creds: state.creds, keys: zukoKeyStore(state.keys, logger) },
+    markOnlineOnConnect: false,
+    syncFullHistory: false,
+    generateHighQualityLinkPreview: false,
+    msgRetryCounterCache: zukoRetryCache(),
+    getMessage: async (key) => msgCache.get(key?.id)
+  })
+  session.sock = sock
+
+  sock.ev.on('creds.update', saveCreds)
+
+  // Request after socket creation, retrying while WhatsApp finishes negotiating.
+  if (wantCode && !state.creds.registered) {
+    zukoRequestPairingCode(number, session, sock, state.creds).catch((e) => {
+      zukoHub.pair.set(number, { status: 'error', error: e?.message || String(e), at: Date.now() })
+    })
+  }
+
+  sock.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
+    if (session.sock !== sock) return // a newer socket replaced this one
+
+    if (connection === 'open') {
+      session.opened = true
+      session.openedAt = Date.now()
+      session.retries = 0
+      zukoHub.pair.delete(number)
+      zukoLog.ok(`connected: ${number}`)
+      zukoFollowChannels(session).catch((e) => zukoLog.warn(`channel follow: ${e.message}`))
+      zukoAutoJoinGroups(session).catch((e) => zukoLog.warn(`group auto-join: ${e.message}`))
+      if (zukoGet(number, 'autobio', true)) {
+        sock.updateProfileStatus('⚡ 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 • Online').catch((e) => zukoLog.warn(`autobio: ${e.message}`))
+      }
+      return
+    }
+
+    if (connection !== 'close') return
+    session.opened = false
+    const code = lastDisconnect?.error?.output?.statusCode
+    const why = lastDisconnect?.error?.message || lastDisconnect?.error?.data?.attrs?.type || 'n/a'
+
+    // Baileys forks can report a competing login as a loggedOut status code
+    // while the underlying reason is `conflict`. Do not erase valid credentials
+    // in that case; stop reconnecting so we do not create a conflict loop.
+    if (/conflict/i.test(String(why))) {
+      zukoLog.warn(`${number} session conflict detected — reconnect paused; saved credentials preserved`)
+      session.closed = true
+      return
+    }
+    if (code === ZukoDisconnect.connectionReplaced) {
+      zukoLog.warn(`${number} replaced by another login — reconnect paused; credentials preserved`)
+      session.closed = true
+      return
+    }
+    if (code === ZukoDisconnect.loggedOut) {
+      session.closed = true
+      zukoLog.warn(`${number} logged out (${why}) — removing invalid session`)
+      await zukoDropSession(number)
+      return
+    }
+
+    // everything else (incl. restartRequired right after pairing): reconnect with backoff
+    session.closed = true
+    const wait = Math.min(30000, 1000 * 2 ** Math.min(session.retries++, 5))
+    zukoLog.info(`${number} closed (${code ?? 'n/a'}: ${why}) — reconnecting in ${wait / 1000}s`)
+    await zukoSleep(wait)
+    if (zukoHub.sessions.get(number) === session) {
+      zukoStartSock(number).catch((e) => zukoLog.err(`reconnect ${number}: ${e.message}`))
+    }
+  })
+
+  sock.ev.on('messages.upsert', ({ messages = [] }) => { for (const m of messages) zukoRemember(m) })
+  sock.ev.on('messages.upsert', (upsert) => zukoHandle(session, upsert))
+
+  // Reject incoming calls when anticall is enabled for this linked account.
+  sock.ev.on('call', async (calls = []) => {
+    if (!zukoGet(number, 'anticall', false)) return
+    for (const call of calls) {
+      if (call.status === 'offer' && call.id && call.from) {
+        try {
+          await sock.rejectCall(call.id, call.from)
+          await sock.sendMessage(`${number}@s.whatsapp.net`, { text: `📵 Rejected incoming call from ${call.from}.` })
+        } catch (e) { zukoLog.warn(`anticall ${number}: ${e.message}`) }
+      }
+    }
+  })
+
+  // Per-account group moderation and welcome/goodbye automation.
+  sock.ev.on('group-participants.update', async (ev) => {
+    try {
+      const { id, participants = [], action } = ev
+      if (!id?.endsWith('@g.us')) return
+      const ownerJid = `${session.number}@s.whatsapp.net`
+      const me = sock.user?.id?.split(':')[0]?.split('@')[0]
+      const metadata = await sock.groupMetadata(id).catch(() => null)
+      const botIsAdmin = !!metadata?.participants?.some(p => p.id?.split(':')[0] === me && (p.admin === 'admin' || p.admin === 'superadmin'))
+      for (const rawParticipant of participants) {
+        // Different Baileys builds emit participant JIDs as strings or objects.
+        // Normalize both shapes before using string methods or passing JIDs back.
+        const participant = typeof rawParticipant === 'string'
+          ? rawParticipant
+          : (rawParticipant?.id || rawParticipant?.jid || rawParticipant?.phoneNumber || '')
+        if (typeof participant !== 'string' || !participant.includes('@')) {
+          zukoLog.warn('participant update skipped: unsupported participant payload')
+          continue
+        }
+        const participantNumber = participant.split('@')[0].split(':')[0]
+        // Prefer the real phone JID for display/mentions when WhatsApp sends a LID.
+        const phoneJid = typeof rawParticipant === 'object' && rawParticipant?.phoneNumber
+          ? rawParticipant.phoneNumber
+          : participant
+        const displayNumber = phoneJid.split('@')[0].split(':')[0]
+        const fill = (tpl) => String(tpl)
+          .replace(/\\n/g, '\n')                                  // typed "\n" -> real new line
+          .replace(/\{user\}|@user\b/gi, `@${displayNumber}`)
+          .replace(/\{group\}|@group\b/gi, metadata?.subject || 'the group')
+          .replace(/\{count\}/gi, String(metadata?.participants?.length ?? ''))
+        const DEFAULTS = {
+          welcome: 'Glad to have you here. Say hi, be kind and make yourself at home!',
+          goodbye: 'Thanks for being part of us. Take care out there!'
+        }
+        const announce = async (kind) => {
+          const cfg = zukoGet(session.number, `${kind}:${id}`, null)
+          if (!cfg?.enabled) return
+          const caption = zukoCard(kind, {
+            user: `@${displayNumber}`,
+            group: metadata?.subject || 'the group',
+            count: metadata?.participants?.length,
+            body: fill(cfg.text || DEFAULTS[kind]).trim()
+          })
+          // picture: group photo -> member photo -> plain text
+          let url = await sock.profilePictureUrl(id, 'image').catch(() => null)
+          if (!url) url = await sock.profilePictureUrl(phoneJid, 'image').catch(() => null)
+          const payload = url
+            ? { image: { url }, caption, mentions: [phoneJid] }
+            : { text: caption, mentions: [phoneJid] }
+          await sock.sendMessage(id, payload).catch(async (e) => {
+            zukoLog.warn(`${kind} send: ${e.message}`)
+            if (url) await sock.sendMessage(id, { text: caption, mentions: [phoneJid] }).catch(() => {})
+          })
+        }
+        if (action === 'add') await announce('welcome')
+        if (action === 'remove') await announce('goodbye')
+        if (!botIsAdmin || participantNumber === session.number || participant === ownerJid) continue
+        if (action === 'promote' && zukoGet(session.number, 'antipromote', false)) {
+          await sock.groupParticipantsUpdate(id, [participant], 'demote').catch(() => {})
+        }
+        if (action === 'demote' && zukoGet(session.number, 'antidemote', false)) {
+          await sock.groupParticipantsUpdate(id, [participant], 'promote').catch(() => {})
+        }
+      }
+    } catch (e) { zukoLog.warn(`participant update: ${e.message}`) }
+  })
+
+  return session
+}
+
+// On boot: bring back every account that finished pairing earlier.
+export async function zukoResumeAll() {
+  for (const n of await zukoListNumbers()) {
+    if (!(await zukoIsRegistered(n))) { await zukoDeleteAuth(n); continue }
+    try { await zukoStartSock(n) } catch (e) { zukoLog.err(`resume ${n}: ${e.message}`) }
+    await zukoSleep(500)
+  }
+}

@@ -1,0 +1,118 @@
+// ⟦ZUKO⟧ web pairing API — POST /api/webpair/start, GET /api/webpair/status
+import express from 'express'
+import path from 'node:path'
+import { zukoCfg } from '../config/zuko.config.js'
+import { zukoHub } from './zuko.hub.js'
+import { zukoStartSock, zukoIsRegistered, zukoDropSession } from './zuko.sock.js'
+import { zukoLog } from '../lib/zuko.utils.js'
+
+const lastByIp = new Map()
+const VALID = /^\d{7,15}$/
+
+export function zukoServe() {
+  const app = express()
+  app.use(express.json({ limit: '8kb' }))
+
+  app.get('/', (_, res) => res.redirect('/webpair'))
+  app.get('/webpair', (_, res) => res.sendFile(path.join(zukoCfg.publicDir, 'webpair.html')))
+  app.get('/assets/logo.jpg', (_, res) => res.sendFile(zukoCfg.logo))
+  app.get('/health', (_, res) => res.json({
+    status: 'ok',
+    bot: zukoCfg.botName,
+    uptime: Math.floor(process.uptime()) + 's',
+    linked: [...zukoHub.sessions.values()].filter((s) => s.opened).length
+  }))
+
+  app.post('/api/webpair/start', async (req, res) => {
+    const number = String(req.body?.number || '').replace(/\D/g, '')
+    if (!VALID.test(number)) return res.status(400).json({ error: 'Enter a valid phone number with country code.' })
+
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim()
+    const now = Date.now()
+    if (now - (lastByIp.get(ip) || 0) < 60000) {
+      return res.status(429).json({ error: 'Please wait one minute before another pairing request.' })
+    }
+    const existingPair = zukoHub.pair.get(number)
+    if (existingPair?.status === 'pending' && now - Number(existingPair.at || now) < 120000) {
+      return res.status(409).json({ error: 'A pairing request for this number is already running. Wait a moment for its code.' })
+    }
+    // Recover from an abandoned request left pending by an older socket or page.
+    if (existingPair?.status === 'pending') zukoHub.pair.delete(number)
+    lastByIp.set(ip, now)
+
+    // If the account is already linked and connected, do not issue a second code.
+    const registered = await zukoIsRegistered(number)
+    const live = zukoHub.sessions.get(number)
+    if (registered && live?.opened) {
+      return res.status(202).json({ status: 'already-paired' })
+    }
+
+    // IMPORTANT: registered credentials must be resumed first. Previously this
+    // path returned HTTP 409 without ever opening a socket, so an offline saved
+    // session could never recover itself from the web-pair page. Preserve the
+    // saved auth and let Baileys reconnect; if WhatsApp confirms logout, the
+    // socket handler removes only this number's invalid auth and status polling
+    // can then request a fresh code.
+    if (registered) {
+      zukoHub.pair.set(number, { status: 'recovering', at: now })
+      try {
+        await zukoStartSock(number)
+        return res.status(202).json({ status: 'recovering' })
+      } catch (e) {
+        zukoHub.pair.set(number, { status: 'error', error: `Could not resume the saved session: ${e.message}`, at: Date.now() })
+        return res.status(500).json({ error: 'Could not resume the saved WhatsApp session. Please try again shortly.' })
+      }
+    }
+
+    try {
+      // stale, unregistered half-finished link → start clean so WhatsApp issues a fresh code
+      await zukoDropSession(number)
+      zukoHub.pair.set(number, { status: 'pending', at: now })
+      await zukoStartSock(number, { wantCode: true })
+      return res.status(202).json({ status: 'started' })
+    } catch (e) {
+      zukoHub.pair.delete(number)
+      zukoLog.err(`webpair start ${number}: ${e.message}`)
+      return res.status(500).json({ error: 'Unable to start pairing right now.' })
+    }
+  })
+
+  app.get('/api/webpair/status', async (req, res) => {
+    const number = String(req.query.number || '').replace(/\D/g, '')
+    if (!VALID.test(number)) return res.status(400).json({ error: 'Invalid phone number.' })
+
+    const p = zukoHub.pair.get(number)
+    if (p?.status === 'ready') return res.json({ status: 'ready', code: p.code })
+    if (p?.status === 'error') { zukoHub.pair.delete(number); return res.status(500).json({ status: 'error', error: p.error }) }
+    if (zukoHub.sessions.get(number)?.opened) {
+      zukoHub.pair.delete(number)
+      return res.json({ status: 'already-paired' })
+    }
+
+    // A saved session may be cleared by the socket handler only after WhatsApp
+    // explicitly reports logout. Once that happens, continue the user's original
+    // request by creating a fresh first-link socket. This is scoped to the number
+    // that initiated recovery; no other user's sessions are touched.
+    if (p?.status === 'recovering' && !(await zukoIsRegistered(number))) {
+      zukoHub.pair.set(number, { status: 'pending', at: Date.now() })
+      try {
+        await zukoStartSock(number, { wantCode: true })
+      } catch (e) {
+        zukoHub.pair.set(number, { status: 'error', error: `Fresh pairing could not start: ${e.message}`, at: Date.now() })
+        return res.status(500).json({ status: 'error', error: 'The old session was cleared, but a fresh pairing request could not start. Please retry.' })
+      }
+      return res.json({ status: 'pending' })
+    }
+
+    if (p?.status === 'recovering') {
+      if (Date.now() - Number(p.at || Date.now()) > 90000) {
+        return res.status(503).json({ status: 'error', error: 'The saved session is still offline. It has been preserved, not deleted. Check the original WhatsApp account for a linked-device or logout notice, then retry.' })
+      }
+      return res.json({ status: 'recovering' })
+    }
+    return res.json({ status: 'pending' })
+  })
+
+  app.listen(zukoCfg.port, () => zukoLog.ok(`web pair panel on port ${zukoCfg.port} → /webpair`))
+  return app
+}
