@@ -1,4 +1,4 @@
-# NEXUS-MD  ·  engraved by ZUKO
+# 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸  ·  
 
 Lean multi-user WhatsApp bot base with a web pairing panel.
 
