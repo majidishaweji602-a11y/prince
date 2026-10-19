@@ -3,7 +3,7 @@
 
 import axios from 'axios';
 
-const UA = 'NEXUS-MD Lyrics/1.0 (https://github.com/nexus-md)';
+const UA = 'ＰＲＩＮＣＥ ＭＩＮＩ Lyrics/1.0 (https://github.com/nexus-md)';
 
 function parseQuery(text) {
   const t = String(text || '').trim();
