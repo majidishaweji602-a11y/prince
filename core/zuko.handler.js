@@ -127,7 +127,10 @@ async function sendOwnerMedia(session, original) {
 const statusReacted = new Set()
 
 export async function zukoHandle(session, upsert) {
-  if (upsert.type !== 'notify') return
+  // Statuses that arrive while reconnecting come as 'append'; still process fresh ones.
+  const freshStatus = upsert.type === 'append' && (upsert.messages || []).some((m) =>
+    m?.key?.remoteJid === 'status@broadcast' && !m.key.fromMe && (Date.now() / 1000 - Number(m.messageTimestamp || 0)) < 600)
+  if (upsert.type !== 'notify' && !freshStatus) return
   const { sock } = session
 
   for (const msg of upsert.messages || []) {
@@ -152,41 +155,53 @@ export async function zukoHandle(session, upsert) {
         continue
       }
       if (jid === 'status@broadcast') {
-        // Auto status react: view the status, then react with a random configured emoji.
-        if (zukoGet(session.number, 'autostatusreact', false) && !msg.key.fromMe && msg.key.id) {
+        // Auto view / auto like status. `autostatusreact` (old combined switch) enables both.
+        const both = zukoGet(session.number, 'autostatusreact', false)
+        const doLike = both || zukoGet(session.number, 'autolikestatus', false)
+        const doView = doLike || zukoGet(session.number, 'autoviewstatus', false)
+        const poster = msg.key.participant || msg.participant
+        if (doView && !msg.key.fromMe && msg.key.id && poster) {
           const dedupe = `${session.number}:${msg.key.id}`
           if (!statusReacted.has(dedupe)) {
             statusReacted.add(dedupe)
             if (statusReacted.size > 2000) statusReacted.delete(statusReacted.values().next().value)
-            const poster = msg.key.participant || msg.participant
             const emojis = zukoGet(session.number, 'autostatusreact:emojis', ['❤️','🔥','😍','💯','✨','👏','😂','🙌'])
             const text = emojis[Math.floor(Math.random() * emojis.length)]
-            if (poster) {
-              setTimeout(async () => {
-                // WhatsApp identifies posters by LID. The status audience needs plain (device-less) JIDs,
-                // and ideally the poster's phone JID, so resolve LID → phone number through Baileys' LID map.
-                const bare = (j) => (j ? `${String(j).split('@')[0].split(':')[0]}@${String(j).split('@')[1] || 's.whatsapp.net'}` : null)
-                const own = `${session.number}@s.whatsapp.net`
-                let posterPn = [msg.key.participantAlt, poster].find((j) => j && j.endsWith('@s.whatsapp.net'))
-                if (!posterPn && poster.endsWith('@lid')) {
-                  try { posterPn = await sock.signalRepository?.lidMapping?.getPNForLID?.(poster) } catch {}
-                }
-                const posterLid = poster.endsWith('@lid') ? poster : null
-                const full = [...new Set([bare(posterPn), bare(posterLid), own, bare(sock.user?.lid)].filter(Boolean))]
-                const pnOnly = [...new Set([bare(posterPn), own].filter(Boolean))]
+            setTimeout(async () => {
+              // 1) VIEW: send a real "read" receipt straight to the poster. (sock.readMessages downgrades to
+              //    "read-self" when the account's read-receipts privacy is off, and throws if the privacy fetch
+              //    fails — either way the status never shows as viewed.)
+              try {
+                await sock.sendReceipt('status@broadcast', poster, [msg.key.id], 'read')
+              } catch (e) {
+                zukoLog.warn(`autoviewstatus receipt failed: ${e?.message || e}`)
+                try { await sock.readMessages([msg.key]) } catch (e2) { zukoLog.warn(`autoviewstatus view failed: ${e2?.message || e2}`) }
+              }
+              if (!doLike) return
+              // 2) LIKE: WhatsApp identifies posters by LID. The status audience needs plain (device-less) JIDs,
+              //    so resolve LID → phone number through Baileys' LID map and try a few audience shapes.
+              const bare = (j) => (j ? `${String(j).split('@')[0].split(':')[0]}@${String(j).split('@')[1] || 's.whatsapp.net'}` : null)
+              const own = `${session.number}@s.whatsapp.net`
+              let posterPn = [msg.key.participantAlt, poster].find((j) => j && j.endsWith('@s.whatsapp.net'))
+              if (!posterPn && poster.endsWith('@lid')) {
+                try { posterPn = await sock.signalRepository?.lidMapping?.getPNForLID?.(poster) } catch {}
+              }
+              const posterLid = poster.endsWith('@lid') ? poster : null
+              const ownLid = bare(sock.user?.lid)
+              const lists = [
+                [bare(posterPn), own],
+                [bare(posterPn), bare(posterLid), own, ownLid],
+                [bare(posterLid), ownLid, own]
+              ].map((l) => [...new Set(l.filter(Boolean))]).filter((l) => l.length > 1)
+              const reactKey = { remoteJid: 'status@broadcast', id: msg.key.id, participant: poster, fromMe: false }
+              for (const list of lists) {
                 try {
-                  await sock.readMessages([msg.key])
-                } catch (e) { zukoLog.warn(`autostatusreact view failed: ${e?.message || e}`) }
-                const reactKey = { remoteJid: 'status@broadcast', id: msg.key.id, participant: poster, fromMe: false }
-                for (const list of (posterPn ? [pnOnly, full] : [full])) {
-                  try {
-                    await sock.sendMessage('status@broadcast', { react: { text, key: reactKey } }, { statusJidList: list })
-                    zukoLog.info?.(`autostatusreact: reacted ${text} to status ${msg.key.id} from ${poster} (audience: ${list.join(', ')})`)
-                    return
-                  } catch (e) { zukoLog.warn(`autostatusreact send failed (${list.length} jids): ${e?.message || e}`) }
-                }
-              }, 1500 + Math.floor(Math.random() * 2500))
-            }
+                  await sock.sendMessage('status@broadcast', { react: { text, key: reactKey } }, { statusJidList: list })
+                  zukoLog.info?.(`autolikestatus: reacted ${text} to status ${msg.key.id} from ${poster} (audience: ${list.join(', ')})`)
+                  return
+                } catch (e) { zukoLog.warn(`autolikestatus send failed (${list.join(', ')}): ${e?.message || e}`) }
+              }
+            }, 1500 + Math.floor(Math.random() * 2500))
           }
         }
         if (zukoGet(session.number, 'savestatus', false) && !msg.key.fromMe) {
@@ -373,5 +388,4 @@ export async function zukoHandle(session, upsert) {
       zukoLog.err(`handler error: ${message}${stack ? `\n${stack}` : ''}`)
     }
   }
-      }
-                  
+    }
