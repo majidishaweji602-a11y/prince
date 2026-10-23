@@ -1,10 +1,11 @@
-import { runSocialCommand } from '../lib/socialDl.js'
+// ⟦ZUKO⟧ .fb — logic lives in lib/facebook.js
+import { handleFacebook } from '../lib/facebook.js'
 
 export default {
   name: 'fb',
   aliases: ['facebook', 'fbdl', 'fbvideo'],
-  desc: 'Download Facebook video. Usage: .fb <link>',
+  desc: 'Download Facebook video. Usage: .fb <link> | .fb sd <link> | .fb mp3 <link>',
   async run(zuko) {
-    return runSocialCommand(zuko, 'facebook', '📘 *Facebook*\nMatumizi: `.fb <link>`')
+    return handleFacebook(zuko)
   }
 }
