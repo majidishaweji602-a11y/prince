@@ -1,11 +1,8 @@
-import { zukoGet, zukoSet } from '../lib/zuko.store.js'
-export default {
+// ⟦ZUKO⟧ .antigroupstatus on|off|warn|delete|kick|limit <n> — deletes group-status posts from non-admins
+import { zukoShieldCommand } from '../lib/zuko.shield.js'
+export default zukoShieldCommand({
   name: 'antigroupstatus',
-  desc: 'Block group status-like media updates.',
-  async run(zuko) {
-    const key = 'antigroupstatus'
-    const current = zukoGet(zuko.session.number, key, false)
-    zukoSet(zuko.session.number, key, !current)
-    await zuko.reply(`🛡️ antigroupstatus is now ${!current ? 'ON' : 'OFF'} for this connected account.`)
-  }
-}
+  aliases: ['antigs', 'antigroupstatusgroup'],
+  desc: 'Delete group-status posts from non-admins',
+  label: 'Deletes group status updates posted in this group by regular members.'
+})
