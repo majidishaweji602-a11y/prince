@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d1512">
+<meta name="description" content="WhatsApp multi-device pairing — get your pair code in seconds.">
+<meta property="og:type" content="website"><meta property="og:title" content="ＰＲＩＮＣＥ ＭＩＮＩ · Web Pair">
+<meta property="og:description" content="Link your WhatsApp and get your bot online in seconds.">
+<meta property="og:image" content="https://princemin.vercel.app/assets/logo.jpg">
+<meta name="twitter:card" content="summary"><title>ＰＲＩＮＣＥ ＭＩＮＩ · Web Pair</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1512;--card:#121c17;--how:#13261d;--line:#1f3a2c;--txt:#eaf3ee;--mut:#98a8a0;--g:#22c55e;--btn:#1fbb59;--inp:#0a100d;--bad:#ff7a8a;--warn:#ffcf6b;--ico:#173626}
+[data-theme=light]{--bg:#f2f8f4;--card:#fff;--how:#e9f6ee;--line:#cfe5d8;--txt:#0e1f16;--mut:#5a6f64;--g:#15a34a;--btn:#1fbb59;--inp:#fff;--ico:#dff3e6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 Outfit,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{width:min(100%,480px);margin:0 auto;padding:14px 14px 40px}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:20px;padding:10px 12px;background:var(--card)}
+.word{font-family:Michroma,Outfit,sans-serif;color:var(--g);font-weight:700;letter-spacing:.03em;font-size:15px;white-space:nowrap}
+.chips{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--how);border-radius:999px;padding:8px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip svg{font-size:16px}
+
+.hero{text-align:center;margin:22px 0 18px}
+.ring{width:150px;height:150px;border-radius:50%;margin:0 auto 14px;padding:4px;background:conic-gradient(#22c55e,#22c55e 55%,#c2412f 80%,#22c55e)}
+.ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg);display:block}
+h1{font-family:Michroma,Outfit,sans-serif;font-size:clamp(26px,9vw,40px);margin:0;color:var(--g);letter-spacing:.02em;line-height:1.15}
+.tag{color:var(--mut);margin:8px 0 14px;font-size:18px}
+.ready{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--how);border-radius:999px;padding:8px 20px;font-weight:700;color:var(--g)}
+.ready i{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 10px var(--g)}
+.ready.bad{color:var(--bad)}.ready.bad i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.ready.wait{color:var(--warn)}.ready.wait i{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+
+.sec{display:block;color:var(--g);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:15px;margin:22px 2px 10px}
+
+/* server select */
+.srvbtn{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:14px}
+.srvico{width:56px;height:56px;border-radius:16px;background:var(--ico);color:var(--g);display:grid;place-items:center;font-size:30px;flex:none}
+.srvtxt{flex:1;min-width:0}
+.srvtxt b{display:block;font-size:21px;line-height:1.2}
+.srvtxt span{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:16px;white-space:nowrap}
+.sdot{width:11px;height:11px;border-radius:50%;background:var(--g);flex:none}
+.sdot.busy{background:var(--warn)}.sdot.full,.sdot.offline{background:var(--bad)}.sdot.checking{background:var(--mut)}
+.chev{font-size:22px;color:var(--mut);transition:transform .2s}
+.srvbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.list{display:none;margin:8px 0 0;padding:6px;list-style:none;border:1px solid var(--line);background:var(--card);border-radius:18px}
+.list.open{display:block}
+.opt{width:100%;display:block;text-align:left;border:0;background:none;border-radius:13px;padding:11px 12px}
+.opt:hover:not(:disabled),.opt[aria-selected=true]{background:var(--how)}
+.opt:disabled{opacity:.5;cursor:not-allowed}
+.opt .r1{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.opt .r1 em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g)}
+.opt .r1 em.busy{color:var(--warn)}.opt .r1 em.full,.opt .r1 em.offline{color:var(--bad)}.opt .r1 em.checking{color:var(--mut)}
+.bar{height:5px;border-radius:9px;background:var(--line);margin:8px 0 5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .5s}
+.bar i.busy{background:var(--warn)}.bar i.full{background:var(--bad)}
+.opt small{color:var(--mut);font-size:13px}
+
+.how{margin-top:16px;border:1px solid var(--line);background:var(--how);border-radius:22px;padding:18px 18px 12px}
+.how h3{margin:0 0 10px;font-size:20px}
+.how ol{margin:0;padding-left:26px;color:var(--mut);font-size:17px}
+.how li{margin:0 0 10px;padding-left:2px}
+
+input{width:100%;border:1px solid var(--line);border-radius:18px;background:var(--inp);color:var(--txt);padding:18px;font:600 26px Outfit,sans-serif;outline:none;letter-spacing:.02em}
+input::placeholder{color:var(--mut);opacity:.7}
+input:focus{border-color:var(--g);box-shadow:0 0 0 4px #22c55e1f}
+.go{width:100%;margin-top:14px;border:0;border-radius:18px;background:var(--btn);color:#04170b;font-weight:700;font-size:23px;padding:16px;box-shadow:0 10px 34px #22c55e33;transition:filter .15s,transform .15s}
+.go:hover{filter:brightness(1.06)}.go:disabled{opacity:.6;cursor:wait}
+
+.res{display:none;margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:16px}
+.res.show{display:block}
+.res h4{margin:0 0 4px;font-size:16px}.res p{margin:0;color:var(--mut);font-size:15px}
+.code{font-family:Michroma,Outfit,monospace;font-size:clamp(22px,7vw,32px);color:var(--g);letter-spacing:.12em;margin:12px 0 8px;word-break:break-word}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.copy{border:1px solid var(--line);background:var(--how);border-radius:12px;padding:7px 14px;font-weight:600;font-size:14px}
+.cd{color:var(--mut);font-size:14px}
+
+.links{display:flex;justify-content:center;gap:14px;margin:30px 0 22px;flex-wrap:wrap}
+.lk{display:grid;justify-items:center;gap:8px;color:var(--txt);text-decoration:none;font-weight:600;font-size:17px;width:84px}
+.lk span{width:70px;height:70px;border-radius:22px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:30px;color:var(--g)}
+
+.info{border:1px solid var(--line);background:var(--card);border-radius:24px;padding:18px}
+.info h3{margin:0 0 10px;color:var(--g);font-size:25px}
+.info p{margin:0 0 16px;color:var(--mut);font-size:17px;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{display:flex;align-items:center;gap:10px;min-width:0;border:1px solid var(--line);background:var(--how);border-radius:18px;padding:12px}
+.stat.wide{grid-column:1/-1}
+.stat .si{width:40px;height:40px;border-radius:14px;background:var(--ico);color:var(--g);display:grid;place-items:center;font-size:24px;flex:none}
+.stat>div:last-child{min-width:0}
+.stat small{display:block;color:var(--mut);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:12px;line-height:1.2}
+.stat b{display:block;color:var(--g);font-size:24px;line-height:1.2;white-space:nowrap}
+.ann{display:none;margin:12px 0 0;border:1px solid var(--warn);background:var(--how);color:var(--warn);border-radius:16px;padding:11px 14px;font-weight:600;font-size:15px;text-align:center}
+.ann.show{display:block}
+.faq{margin-top:16px}
+.faq details{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:0 16px;margin-bottom:8px}
+.faq summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::after{content:'+';color:var(--g);font-size:20px;line-height:1}
+.faq details[open] summary::after{content:'–'}
+.faq details p{margin:0 0 14px;color:var(--mut);font-size:16px}
+[data-accent=blue][data-theme=dark]{--g:#3b82f6;--btn:#3b82f6;--bg:#0a0f19;--card:#0f1827;--how:#132036;--line:#1c345a;--ico:#152744;--inp:#070c12;}
+[data-accent=blue][data-theme=light]{--g:#3b82f6;--btn:#3b82f6;--bg:#f1f6fe;--card:#ffffff;--how:#ebf2fe;--line:#cee0fd;--ico:#e0ebfe;--inp:#ffffff;}
+[data-accent=purple][data-theme=dark]{--g:#a855f7;--btn:#a855f7;--bg:#0f0d19;--card:#191428;--how:#221a36;--line:#3b275a;--ico:#2b1e44;--inp:#0c0a13;}
+[data-accent=purple][data-theme=light]{--g:#a855f7;--btn:#a855f7;--bg:#f9f3fe;--card:#ffffff;--how:#f6eefe;--line:#e9d4fd;--ico:#f1e4fe;--inp:#ffffff;}
+[data-accent=orange][data-theme=dark]{--g:#f97316;--btn:#f97316;--bg:#130e0d;--card:#201713;--how:#2d1e17;--line:#512f1b;--ico:#3b2417;--inp:#0f0b0a;}
+[data-accent=orange][data-theme=light]{--g:#f97316;--btn:#f97316;--bg:#fff5ef;--card:#ffffff;--how:#fef1e8;--line:#fedcc5;--ico:#fee9da;--inp:#ffffff;}
+[data-accent=pink][data-theme=dark]{--g:#ec4899;--btn:#ec4899;--bg:#120c14;--card:#1f131f;--how:#2b1829;--line:#4e2340;--ico:#391b31;--inp:#0e0a0f;}
+[data-accent=pink][data-theme=light]{--g:#ec4899;--btn:#ec4899;--bg:#fef2f8;--card:#ffffff;--how:#fdedf5;--line:#fad1e6;--ico:#fce2ef;--inp:#ffffff;}
+[data-accent=blue][data-theme=light]{--g:#2563eb;--btn:#3b82f6}[data-accent=purple][data-theme=light]{--g:#9333ea;--btn:#a855f7}[data-accent=orange][data-theme=light]{--g:#ea580c;--btn:#f97316}[data-accent=pink][data-theme=light]{--g:#db2777;--btn:#ec4899}
+[data-accent=blue] .go,[data-accent=purple] .go,[data-accent=orange] .go,[data-accent=pink] .go{color:#fff}
+.ring{background:conic-gradient(var(--g),var(--g) 55%,#c2412f 80%,var(--g))}
+.go{box-shadow:0 10px 34px color-mix(in srgb,var(--g) 22%,transparent)}
+input:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 14%,transparent)}
+#number,.code{direction:ltr}#number{text-align:start}
+.chips{position:relative}
+.langlist{display:none;position:absolute;inset-inline-end:0;top:calc(100% + 8px);z-index:9;margin:0;padding:6px;list-style:none;min-width:150px;border:1px solid var(--line);background:var(--card);border-radius:14px;box-shadow:0 12px 30px #0006}
+.langlist.open{display:block}
+.langlist button{width:100%;text-align:start;border:0;background:none;border-radius:10px;padding:9px 12px;font-weight:600}
+.langlist button:hover,.langlist button[aria-selected=true]{background:var(--how);color:var(--g)}
+.dots{display:flex;justify-content:center;gap:12px;margin:14px 0 0}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0;outline:0}
+.dot[aria-pressed=true]{border-color:var(--txt);box-shadow:0 0 0 3px var(--bg) inset}
+.cust{color:var(--mut);font-size:15px;margin:12px 0 0;min-height:22px}.cust b{color:var(--g)}
+.foot{text-align:center;color:var(--mut);font-size:12px;margin-top:18px}
+
+/* ===== PRINCE MINI PRO STYLE ===== */
+
+/* 1. Rotating, colour-changing ring around the logo */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+.ring{
+  position:relative;isolation:isolate;padding:5px;
+  background:conic-gradient(from var(--ang),#ff0055,#ffb300,#22ff88,#00c8ff,#7a5cff,#ff0055);
+  animation:ringspin 3s linear infinite;
+}
+.ring::before{
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  background:inherit;filter:blur(14px);opacity:.65;z-index:-1;
+}
+.ring img{position:relative;z-index:2;background:var(--bg)}
+.ring::before{z-index:-1;inset:-4px;opacity:.5}
+@keyframes ringspin{to{--ang:360deg}}
+
+/* 2. Flowing gradient text for PRINCE MINI */
+h1,.word{
+  background:linear-gradient(90deg,#22c55e,#00e5ff,#a855f7,#ff4d8d,#ffb300,#22c55e);
+  background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  animation:textflow 6s linear infinite;
+  filter:drop-shadow(0 0 14px rgba(34,197,94,.45));
+}
+h1{letter-spacing:.07em;font-weight:900}
+@keyframes textflow{to{background-position:300% 0}}
+
+/* 3. Pro background */
+body{
+  background:
+    radial-gradient(900px 500px at 15% -10%,color-mix(in srgb,var(--g) 24%,transparent),transparent 60%),
+    radial-gradient(700px 500px at 95% 10%,rgba(124,92,255,.20),transparent 60%),
+    radial-gradient(800px 600px at 50% 110%,rgba(0,200,255,.15),transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(color-mix(in srgb,var(--g) 7%,transparent) 1px,transparent 1px),
+    linear-gradient(90deg,color-mix(in srgb,var(--g) 7%,transparent) 1px,transparent 1px);
+  background-size:36px 36px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%);
+  mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%);
+}
+.app{position:relative;z-index:1}
+
+/* 4. Glass cards */
+.top,.srvbtn,.how,.info,.res,.faq details,.stat{
+  background:color-mix(in srgb,var(--card) 78%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 30px rgba(0,0,0,.18);
+}
+</style></head>
+<body><div class="app">
+
+<header class="top">
+  <span class="word">ＰＲＩＮＣＥ ＭＩＮＩ</span>
+  <div class="chips">
+    <ul class="langlist" id="langList" role="listbox"></ul>
+    <button class="chip" id="langBtn" type="button" aria-haspopup="listbox"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i="language">Language</span></button>
+    <button class="chip" id="modeBtn" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span data-i="mode">Mode</span></button>
+  </div>
+</header>
+<div class="ann" id="ann"></div>
+
+<section class="hero">
+  <div class="ring"><img src="/assets/logo.jpg" alt="ＰＲＩＮＣＥ ＭＩＮＩ"></div>
+  <h1>ＰＲＩＮＣＥ ＭＩＮＩ</h1>
+  <p class="tag" data-i="tagline">WhatsApp multi-device pairing</p>
+  <div class="ready wait" id="ready"><i></i><span id="readyTxt">Checking servers…</span></div>
+  <p class="cust" id="cust"></p>
+  <div class="dots" id="dots" role="group" aria-label="Color"></div>
+</section>
+
+<span class="sec" data-i="selectServer">Select server</span>
+<button class="srvbtn" id="srvBtn" type="button" aria-expanded="false" aria-haspopup="listbox">
+  <div class="srvico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></svg></div>
+  <div class="srvtxt"><b id="srvName">Select Server</b><span><i class="sdot checking" id="srvDot"></i><span id="srvLine">Active: -- / Limit: --</span></span></div>
+  <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<ul class="list" id="srvList" role="listbox"></ul>
+
+<div class="how">
+  <h3 data-i="howTitle">How to link device</h3>
+  <ol>
+    <li data-i="s1">Enter your number with country code (example: 255xxxxxxxxx).</li>
+    <li data-i="s2">Select an available server under the limit of {n}.</li>
+    <li data-i="s3">Tap Get Pair Code.</li>
+    <li data-i="s4">Open WhatsApp > Linked Devices > Link a Device > Link with phone number.</li>
+    <li data-i="s5">Enter the code within 60 seconds.</li>
+  </ol>
+</div>
+
+<form id="pairForm" autocomplete="off">
+  <span class="sec" data-i="numLabel">WhatsApp number</span>
+  <input id="number" name="number" inputmode="numeric" autocomplete="off" placeholder="255xxxxxxxxx" minlength="7" maxlength="15" required>
+  <button class="go" id="go" type="submit" data-i="btn">Get Pair Code</button>
+</form>
+
+<div class="res" id="res" aria-live="polite">
+  <h4 id="resT"></h4><p id="resB"></p>
+  <div class="code" id="resCode"></div>
+  <div class="row" id="resRow" style="display:none"><span class="cd" id="resCd"></span><button class="copy" id="copyBtn" type="button" data-i="copy">Copy</button></div>
+</div>
+
+<nav class="links" id="links"></nav>
+
+<section class="faq">
+  <span class="sec" data-i="faqTitle">Help</span>
+  <details><summary data-i="q1">I did not get a code</summary><p data-i="a1">Check the number has the country code and no + or spaces, wait up to 30 seconds, then try again. If it still fails, choose another server.</p></details>
+  <details><summary data-i="q2">WhatsApp says the code is wrong</summary><p data-i="a2">Codes expire after about 60 seconds. Request a fresh code and enter it right away, on the same phone number you typed here.</p></details>
+  <details><summary data-i="q3">It says the device is already linked</summary><p data-i="a3">This number already has a saved session, so no new code is needed. If the bot does not respond, remove the old linked device in WhatsApp and pair again.</p></details>
+  <details><summary data-i="q4">Which server should I pick?</summary><p data-i="a4">Leave it on Auto. The page picks the server with the most free space for you.</p></details>
+</section>
+
+<section class="info">
+  <h3 data-i="infoTitle">Information</h3>
+  <p data-i="infoText">Theme and language stay saved in your browser. The number field clears on refresh for privacy. Deployed bots, page views and pair requests are public totals for everyone. Each server has its own limit of {n} bots.</p>
+  <div class="stats">
+    <div class="stat"><div class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div><div><small data-i="onlineNow">Online now</small><b id="stOnline">--</b></div></div>
+    <div class="stat"><div class="si"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M3 13v2M21 13v2"/></svg></div><div><small data-i="deployed">Bots deployed</small><b id="stDep">--</b></div></div>
+    <div class="stat"><div class="si"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><div><small data-i="views">Page views</small><b id="stViews">--</b></div></div>
+    <div class="stat"><div class="si"><svg viewBox="0 0 24 24"><path d="M6 20V12M12 20V5M18 20v-5"/></svg></div><div><small data-i="pairs">Pair requests</small><b id="stPairs">--</b></div></div>
+  </div>
+</section>
+<footer class="foot">© <span id="year"></span> ＰＲＩＮＣＥ ＭＩＮＩ · engraved by PRINCE</footer>
+</div>
+
+<script>
+/* ───────────── SETTINGS ───────────── */
+const SERVERS = [
+  { id: 's1', name: 'Server 1', url: 'https://princeserver1-1c366ce13083.herokuapp.com' },
+  { id: 's2', name: 'Server 2', url: 'https://princeserver2-807e5b21aeac.herokuapp.com' },
+  { id: 's3', name: 'Server 3', url: 'https://princeserver3-12ed13410b63.herokuapp.com' },
+  { id: 's4', name: 'Server 4', url: 'https://princeminiserver4-722bc1d25761.herokuapp.com' },
+  { id: 's5', name: 'Server 5', url: 'https://princeminiserver5-8a748b7fb4f0.herokuapp.com' },
+];
+const LINKS = {
+  owner:   'https://wa.me/255695415218',
+  host:    '',
+  channel: 'https://whatsapp.com/channel/0029Vb6B9xFCxoAseuG1g610',
+  github:  '',
+  tutorial:''
+};
+const REFRESH_MS = 20000;
+// Banner at the top of the page. Leave both empty to hide it.
+const ANNOUNCEMENT = { en: '', sw: '' };
+
+const T = {
+ en:{onlineNow:'Online now',custLine:'{a} people linked · {b} online now',accent:'Color',language:'Language',mode:'Mode',tagline:'WhatsApp multi-device pairing',ready:'Server Ready',checking:'Checking servers…',none:'No server available',
+  selectServer:'Select server',active:'Active',limit:'Limit',howTitle:'How to link device',
+  s1:'Enter your number with country code (example: 255xxxxxxxxx).',s2:'Select an available server under the limit of {n}.',s3:'Tap Get Pair Code.',
+  s4:'Open WhatsApp > Linked Devices > Link a Device > Link with phone number.',s5:'Enter the code within 60 seconds.',
+  numLabel:'WhatsApp number',btn:'Get Pair Code',busy:'Requesting…',again:'Get another code',retry:'Try again',
+  report:'Report',reportMsg:'Hello, I need help with pairing.',faqTitle:'Help',
+  q1:'I did not get a code',a1:'Check the number has the country code and no + or spaces, wait up to 30 seconds, then try again. If it still fails, choose another server.',
+  q2:'WhatsApp says the code is wrong',a2:'Codes expire after about 60 seconds. Request a fresh code and enter it right away, on the same phone number you typed here.',
+  q3:'It says the device is already linked',a3:'This number already has a saved session, so no new code is needed. If the bot does not respond, remove the old linked device in WhatsApp and pair again.',
+  q4:'Which server should I pick?',a4:'Leave it on Auto. The page picks the server with the most free space for you.',
+  host:'Host Bot',auto:'Auto (best server)',linkedT:'Connected ✓',linkedB:'Your WhatsApp is linked and the bot is now online.',owner:'Owner',channel:'Channel',github:'GitHub',tutorial:'Tutorial',
+  infoTitle:'Information',infoText:'Theme and language stay saved in your browser. The number field clears on refresh for privacy. Deployed bots, page views and pair requests are public totals for everyone. Each server has its own limit of {n} bots.',
+  deployed:'Bots deployed',views:'Page views',pairs:'Pair requests',
+  online:'Online',almost:'Almost full',full:'Full',offline:'Offline',inspect:'Checking',nodata:'No data',users:'bots',connected:'connected now',
+  badNumT:'Check the number',badNumB:'Enter 7–15 digits, including your country code.',
+  pickT:'Select Server',pickB:'This server is not available. Pick another one.',
+  prepT:'Preparing your code',prepB:'Connecting to {s}. Keep this page open.',
+  accT:'Request accepted',accB:'Waiting for WhatsApp to generate a fresh code…',
+  recT:'Recovering saved session',recB:'This number already has saved credentials. Reconnecting safely before requesting a new code…',
+  codeT:'Your pairing code',codeB:'Use this code only in WhatsApp on the phone you are linking. WhatsApp → Linked devices → Link a device → Link with phone number.',
+  pairedT:'Device already linked',pairedB:'The saved WhatsApp session is connected. No new code is needed.',
+  failT:'Pairing failed',failB:'WhatsApp could not generate a code. Please try again shortly.',
+  waitT:'Still waiting',waitB:'No code arrived yet. Try again shortly.',errT:'Could not start pairing',
+  copy:'Copy',copied:'Copied ✓',exp:'Expires in {s}s',expired:'Code expired — request a new one'},
+ sw:{onlineNow:'Online sasa',custLine:'Watu {a} wameunganisha · {b} online sasa',accent:'Rangi',language:'Lugha',mode:'Mandhari',tagline:'Kuunganisha WhatsApp (multi-device)',ready:'Server Iko Tayari',checking:'Inakagua server…',none:'Hakuna server inayopatikana',
+  selectServer:'Chagua server',active:'Active',limit:'Kikomo',howTitle:'Jinsi ya kuunganisha kifaa',
+  s1:'Weka namba yako pamoja na country code (mfano: 255xxxxxxxxx).',s2:'Chagua server iliyo chini ya kikomo cha {n}.',s3:'Bonyeza Get Pair Code.',
+  s4:'Fungua WhatsApp > Linked Devices > Link a Device > Link with phone number.',s5:'Ingiza code ndani ya sekunde 60.',
+  numLabel:'Namba ya WhatsApp',btn:'Pata Pair Code',busy:'Inaomba…',again:'Pata code nyingine',retry:'Jaribu tena',
+  report:'Ripoti',reportMsg:'Habari, nahitaji msaada wa pairing.',faqTitle:'Msaada',
+  q1:'Sijapata code',a1:'Hakikisha namba ina country code bila + wala nafasi, subiri hadi sekunde 30, kisha jaribu tena. Ikishindikana, chagua server nyingine.',
+  q2:'WhatsApp inasema code si sahihi',a2:'Code inaisha baada ya sekunde 60 hivi. Omba code mpya na uiweke mara moja, kwenye namba ileile uliyoiandika hapa.',
+  q3:'Inasema kifaa kimeshaunganishwa',a3:'Namba hii ina session iliyohifadhiwa, kwa hiyo huhitaji code mpya. Bot isipojibu, ondoa kifaa cha zamani kwenye Linked Devices ya WhatsApp kisha unganisha tena.',
+  q4:'Nichague server ipi?',a4:'Acha kwenye Auto. Ukurasa unachagua server yenye nafasi zaidi kwa ajili yako.',
+  host:'Host Bot',auto:'Auto (server bora)',linkedT:'Imeunganishwa ✓',linkedB:'WhatsApp yako imeunganishwa na bot iko online sasa.',owner:'Mmiliki',channel:'Channel',github:'GitHub',tutorial:'Mafunzo',
+  infoTitle:'Taarifa',infoText:'Mandhari na lugha vinahifadhiwa kwenye browser yako. Sehemu ya namba hujifuta ukirefresh kwa usiri. Bots zilizodeploy, page views na pair requests ni jumla za wazi kwa kila mtu. Kila server ina kikomo chake cha bots {n}.',
+  deployed:'Bots zilizodeploy',views:'Page views',pairs:'Pair requests',
+  online:'Online',almost:'Karibu kujaa',full:'Imejaa',offline:'Offline',inspect:'Inakagua',nodata:'Hakuna data',users:'bots',connected:'zimeunganishwa sasa',
+  badNumT:'Hakiki namba',badNumB:'Weka tarakimu 7–15, pamoja na country code.',
+  pickT:'Chagua Server',pickB:'Server hii haipatikani. Chagua nyingine.',
+  prepT:'Inaandaa code yako',prepB:'Inaunganishwa na {s}. Acha ukurasa huu wazi.',
+  accT:'Ombi limekubaliwa',accB:'Inasubiri WhatsApp itengeneze code mpya…',
+  recT:'Inarejesha session iliyohifadhiwa',recB:'Namba hii ina session iliyohifadhiwa. Inaunganisha upya kabla ya kuomba code mpya…',
+  codeT:'Pairing code yako',codeB:'Tumia code hii kwenye WhatsApp ya simu unayounganisha tu. WhatsApp → Linked devices → Link a device → Link with phone number.',
+  pairedT:'Kifaa kimeshaunganishwa',pairedB:'Session ya WhatsApp imeunganishwa. Huhitaji code mpya.',
+  failT:'Pairing imeshindwa',failB:'WhatsApp imeshindwa kutengeneza code. Jaribu tena baadaye kidogo.',
+  waitT:'Bado inasubiri',waitB:'Code haijafika bado. Jaribu tena baadaye kidogo.',errT:'Imeshindwa kuanza pairing',
+  copy:'Nakili',copied:'Imenakiliwa ✓',exp:'Inaisha baada ya {s}s',expired:'Code imeisha muda — omba nyingine'},
+ ar:{"language": "اللغة", "mode": "المظهر", "tagline": "ربط واتساب (متعدد الأجهزة)", "ready": "الخادم جاهز", "checking": "جارٍ فحص الخوادم…", "none": "لا يوجد خادم متاح", "selectServer": "اختر الخادم", "active": "نشط", "limit": "الحد", "howTitle": "كيفية ربط الجهاز", "s1": "أدخل رقمك مع رمز الدولة (مثال: 255xxxxxxxxx).", "s2": "اختر خادمًا متاحًا ضمن حد {n}.", "s3": "اضغط على «الحصول على رمز الربط».", "s4": "افتح واتساب > الأجهزة المرتبطة > ربط جهاز > الربط برقم الهاتف.", "s5": "أدخل الرمز خلال 60 ثانية.", "numLabel": "رقم واتساب", "btn": "الحصول على رمز الربط", "busy": "جارٍ الطلب…", "again": "رمز آخر", "retry": "حاول مرة أخرى", "report": "إبلاغ", "reportMsg": "مرحبًا، أحتاج مساعدة في الربط.", "faqTitle": "مساعدة", "q1": "لم يصلني رمز", "a1": "تأكد أن الرقم يحتوي رمز الدولة بدون + أو مسافات، وانتظر حتى 30 ثانية ثم أعد المحاولة. إن استمر الفشل فاختر خادمًا آخر.", "q2": "واتساب يقول إن الرمز خاطئ", "a2": "ينتهي الرمز بعد نحو 60 ثانية. اطلب رمزًا جديدًا وأدخله فورًا على نفس الرقم الذي كتبته هنا.", "q3": "يقول إن الجهاز مرتبط بالفعل", "a3": "هذا الرقم لديه جلسة محفوظة فلا حاجة لرمز جديد. إن لم يستجب البوت فاحذف الجهاز القديم من الأجهزة المرتبطة ثم اربط من جديد.", "q4": "أي خادم أختار؟", "a4": "اتركه على «تلقائي». تختار الصفحة الخادم الأكثر سعة لك.", "host": "استضافة", "auto": "تلقائي (أفضل خادم)", "linkedT": "تم الربط ✓", "linkedB": "تم ربط واتساب وأصبح البوت متصلًا الآن.", "owner": "المالك", "channel": "القناة", "github": "GitHub", "tutorial": "شرح", "infoTitle": "معلومات", "infoText": "يتم حفظ المظهر واللغة في متصفحك. يُمسح حقل الرقم عند التحديث للخصوصية. أعداد البوتات والزيارات وطلبات الربط إجماليات عامة للجميع. لكل خادم حد {n} بوت.", "deployed": "البوتات المفعّلة", "views": "الزيارات", "pairs": "طلبات الربط", "online": "متصل", "almost": "شبه ممتلئ", "full": "ممتلئ", "offline": "غير متصل", "inspect": "جارٍ الفحص", "nodata": "لا بيانات", "users": "بوت", "connected": "متصل الآن", "badNumT": "تحقق من الرقم", "badNumB": "أدخل من 7 إلى 15 رقمًا مع رمز الدولة.", "pickT": "اختر الخادم", "pickB": "هذا الخادم غير متاح. اختر خادمًا آخر.", "prepT": "جارٍ تجهيز الرمز", "prepB": "جارٍ الاتصال بـ {s}. أبقِ هذه الصفحة مفتوحة.", "accT": "تم قبول الطلب", "accB": "بانتظار واتساب لإنشاء رمز جديد…", "recT": "استعادة الجلسة المحفوظة", "recB": "هذا الرقم لديه بيانات محفوظة. تتم إعادة الاتصال بأمان قبل طلب رمز جديد…", "codeT": "رمز الربط الخاص بك", "codeB": "استخدم هذا الرمز في واتساب على الهاتف الذي تربطه فقط. واتساب ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف.", "pairedT": "الجهاز مرتبط بالفعل", "pairedB": "جلسة واتساب المحفوظة متصلة. لا حاجة لرمز جديد.", "failT": "فشل الربط", "failB": "تعذّر على واتساب إنشاء رمز. حاول مجددًا بعد قليل.", "waitT": "ما زال ينتظر", "waitB": "لم يصل الرمز بعد. حاول مجددًا بعد قليل.", "errT": "تعذّر بدء الربط", "copy": "نسخ", "copied": "تم النسخ ✓", "exp": "ينتهي بعد {s} ث", "expired": "انتهى الرمز — اطلب رمزًا جديدًا", "onlineNow": "متصل الآن", "custLine": "{a} شخصًا ربطوا حساباتهم · {b} متصل الآن", "accent": "اللون"},
+ fr:{"language": "Langue", "mode": "Mode", "tagline": "Association WhatsApp (multi-appareils)", "ready": "Serveur prêt", "checking": "Vérification des serveurs…", "none": "Aucun serveur disponible", "selectServer": "Choisir le serveur", "active": "Actifs", "limit": "Limite", "howTitle": "Comment lier l’appareil", "s1": "Saisissez votre numéro avec l’indicatif du pays (ex. : 255xxxxxxxxx).", "s2": "Choisissez un serveur disponible sous la limite de {n}.", "s3": "Appuyez sur « Obtenir le code ».", "s4": "Ouvrez WhatsApp > Appareils connectés > Associer un appareil > Associer avec le numéro de téléphone.", "s5": "Saisissez le code en moins de 60 secondes.", "numLabel": "Numéro WhatsApp", "btn": "Obtenir le code", "busy": "Demande en cours…", "again": "Obtenir un autre code", "retry": "Réessayer", "report": "Signaler", "reportMsg": "Bonjour, j’ai besoin d’aide pour l’association.", "faqTitle": "Aide", "q1": "Je n’ai pas reçu de code", "a1": "Vérifiez que le numéro contient l’indicatif du pays, sans + ni espaces, attendez jusqu’à 30 secondes puis réessayez. Si cela échoue encore, choisissez un autre serveur.", "q2": "WhatsApp dit que le code est incorrect", "a2": "Les codes expirent après environ 60 secondes. Demandez un nouveau code et saisissez-le tout de suite, avec le même numéro que celui saisi ici.", "q3": "Il indique que l’appareil est déjà lié", "a3": "Ce numéro a déjà une session enregistrée, aucun nouveau code n’est nécessaire. Si le bot ne répond pas, supprimez l’ancien appareil dans WhatsApp puis recommencez.", "q4": "Quel serveur choisir ?", "a4": "Laissez sur Auto. La page choisit pour vous le serveur le moins chargé.", "host": "Héberger", "auto": "Auto (meilleur serveur)", "linkedT": "Connecté ✓", "linkedB": "Votre WhatsApp est lié et le bot est maintenant en ligne.", "owner": "Propriétaire", "channel": "Chaîne", "github": "GitHub", "tutorial": "Tutoriel", "infoTitle": "Informations", "infoText": "Le thème et la langue sont enregistrés dans votre navigateur. Le champ du numéro est vidé à l’actualisation pour votre confidentialité. Les bots déployés, vues et demandes sont des totaux publics. Chaque serveur est limité à {n} bots.", "deployed": "Bots déployés", "views": "Vues", "pairs": "Demandes", "online": "En ligne", "almost": "Presque plein", "full": "Plein", "offline": "Hors ligne", "inspect": "Vérification", "nodata": "Aucune donnée", "users": "bots", "connected": "connectés", "badNumT": "Vérifiez le numéro", "badNumB": "Saisissez 7 à 15 chiffres, indicatif du pays inclus.", "pickT": "Choisir un serveur", "pickB": "Ce serveur n’est pas disponible. Choisissez-en un autre.", "prepT": "Préparation du code", "prepB": "Connexion à {s}. Gardez cette page ouverte.", "accT": "Demande acceptée", "accB": "En attente d’un nouveau code de WhatsApp…", "recT": "Restauration de la session", "recB": "Ce numéro a déjà des identifiants enregistrés. Reconnexion sécurisée avant de demander un nouveau code…", "codeT": "Votre code d’association", "codeB": "Utilisez ce code uniquement dans WhatsApp, sur le téléphone que vous associez. WhatsApp → Appareils connectés → Associer un appareil → Associer avec le numéro de téléphone.", "pairedT": "Appareil déjà lié", "pairedB": "La session WhatsApp enregistrée est connectée. Aucun nouveau code nécessaire.", "failT": "Échec de l’association", "failB": "WhatsApp n’a pas pu générer de code. Réessayez dans un instant.", "waitT": "Toujours en attente", "waitB": "Aucun code reçu pour le moment. Réessayez dans un instant.", "errT": "Impossible de démarrer l’association", "copy": "Copier", "copied": "Copié ✓", "exp": "Expire dans {s} s", "expired": "Code expiré — demandez-en un nouveau", "onlineNow": "En ligne", "custLine": "{a} personnes connectées · {b} en ligne", "accent": "Couleur"},
+ hi:{"language": "भाषा", "mode": "मोड", "tagline": "WhatsApp मल्टी-डिवाइस पेयरिंग", "ready": "सर्वर तैयार है", "checking": "सर्वर जाँचे जा रहे हैं…", "none": "कोई सर्वर उपलब्ध नहीं", "selectServer": "सर्वर चुनें", "active": "सक्रिय", "limit": "सीमा", "howTitle": "डिवाइस कैसे लिंक करें", "s1": "देश कोड के साथ अपना नंबर डालें (उदाहरण: 255xxxxxxxxx)।", "s2": "{n} की सीमा से कम वाला उपलब्ध सर्वर चुनें।", "s3": "\"पेयर कोड पाएँ\" दबाएँ।", "s4": "WhatsApp खोलें > लिंक्ड डिवाइस > डिवाइस लिंक करें > फ़ोन नंबर से लिंक करें।", "s5": "60 सेकंड के भीतर कोड डालें।", "numLabel": "WhatsApp नंबर", "btn": "पेयर कोड पाएँ", "busy": "अनुरोध हो रहा है…", "again": "दूसरा कोड पाएँ", "retry": "फिर कोशिश करें", "report": "रिपोर्ट", "reportMsg": "नमस्ते, मुझे पेयरिंग में मदद चाहिए।", "faqTitle": "सहायता", "q1": "मुझे कोड नहीं मिला", "a1": "जाँचें कि नंबर में देश कोड है और + या खाली जगह नहीं है, 30 सेकंड तक रुकें और फिर कोशिश करें। फिर भी न मिले तो दूसरा सर्वर चुनें।", "q2": "WhatsApp कहता है कोड गलत है", "a2": "कोड लगभग 60 सेकंड में खत्म हो जाता है। नया कोड माँगें और तुरंत उसी नंबर पर डालें जो आपने यहाँ लिखा है।", "q3": "लिखा है कि डिवाइस पहले से लिंक है", "a3": "इस नंबर का सेशन सेव है, इसलिए नया कोड ज़रूरी नहीं। बॉट जवाब न दे तो WhatsApp में पुराना लिंक्ड डिवाइस हटाकर फिर पेयर करें।", "q4": "कौन सा सर्वर चुनूँ?", "a4": "इसे Auto पर रहने दें। पेज आपके लिए सबसे खाली सर्वर चुन लेता है।", "host": "होस्ट", "auto": "ऑटो (सबसे अच्छा सर्वर)", "linkedT": "जुड़ गया ✓", "linkedB": "आपका WhatsApp लिंक हो गया है और बॉट अब ऑनलाइन है।", "owner": "मालिक", "channel": "चैनल", "github": "GitHub", "tutorial": "ट्यूटोरियल", "infoTitle": "जानकारी", "infoText": "थीम और भाषा आपके ब्राउज़र में सेव रहती हैं। गोपनीयता के लिए रिफ्रेश पर नंबर वाला खाना खाली हो जाता है। तैनात बॉट, पेज व्यू और पेयर अनुरोध सबके लिए सार्वजनिक कुल संख्याएँ हैं। हर सर्वर की सीमा {n} बॉट है।", "deployed": "तैनात बॉट", "views": "पेज व्यू", "pairs": "पेयर अनुरोध", "online": "ऑनलाइन", "almost": "लगभग भरा", "full": "भरा हुआ", "offline": "ऑफ़लाइन", "inspect": "जाँच जारी", "nodata": "डेटा नहीं", "users": "बॉट", "connected": "अभी जुड़े", "badNumT": "नंबर जाँचें", "badNumB": "देश कोड सहित 7–15 अंक डालें।", "pickT": "सर्वर चुनें", "pickB": "यह सर्वर उपलब्ध नहीं है। दूसरा चुनें।", "prepT": "आपका कोड तैयार हो रहा है", "prepB": "{s} से जुड़ रहे हैं। यह पेज खुला रखें।", "accT": "अनुरोध स्वीकार", "accB": "WhatsApp से नया कोड बनने का इंतज़ार…", "recT": "सेव सेशन बहाल हो रहा है", "recB": "इस नंबर के क्रेडेंशियल पहले से सेव हैं। नया कोड माँगने से पहले सुरक्षित रूप से दोबारा जुड़ रहे हैं…", "codeT": "आपका पेयरिंग कोड", "codeB": "इस कोड को केवल उसी फ़ोन के WhatsApp में डालें जिसे आप लिंक कर रहे हैं। WhatsApp → लिंक्ड डिवाइस → डिवाइस लिंक करें → फ़ोन नंबर से लिंक करें।", "pairedT": "डिवाइस पहले से लिंक है", "pairedB": "सेव किया हुआ WhatsApp सेशन जुड़ा है। नया कोड नहीं चाहिए।", "failT": "पेयरिंग विफल", "failB": "WhatsApp कोड नहीं बना सका। थोड़ी देर में फिर कोशिश करें।", "waitT": "अभी भी इंतज़ार", "waitB": "अभी तक कोड नहीं आया। थोड़ी देर में फिर कोशिश करें।", "errT": "पेयरिंग शुरू नहीं हो सकी", "copy": "कॉपी", "copied": "कॉपी हुआ ✓", "exp": "{s} सेकंड में खत्म", "expired": "कोड खत्म हो गया — नया माँगें", "onlineNow": "अभी ऑनलाइन", "custLine": "{a} लोग जुड़े · {b} अभी ऑनलाइन", "accent": "रंग"}
+};
+
+const $ = (id) => document.getElementById(id);
+let lang = 'en', theme = 'dark', accent = 'green', selectedId = null, pollTimer, cdTimer, busy = false, resState = null;
+const ls = { get(k){ try { return localStorage.getItem(k) } catch (_) { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch (_) {} } };
+if (T[ls.get('nexus_lang')]) lang = ls.get('nexus_lang');
+if (['dark','light'].includes(ls.get('nexus_theme'))) theme = ls.get('nexus_theme');
+const ACCENTS = { green:'#22c55e', blue:'#3b82f6', purple:'#a855f7', orange:'#f97316', pink:'#ec4899' };
+const LANGS = { en:'English', sw:'Kiswahili', ar:'العربية', fr:'Français', hi:'हिन्दी' };
+if (ACCENTS[ls.get('nexus_accent')]) accent = ls.get('nexus_accent');
+let auto = ls.get('nexus_auto') !== '0';
+selectedId = ls.get('nexus_server');
+if (!SERVERS.some((s) => s.id === selectedId)) selectedId = SERVERS[0].id;
+
+const t = (k, p = {}) => (T[lang][k] ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => p[x] ?? '');
+const stats = {}; SERVERS.forEach((s) => (stats[s.id] = { state: 'checking' }));
+const cur = () => SERVERS.find((s) => s.id === selectedId);
+const base = () => cur().url.replace(/\/$/, '');
+const best = () => SERVERS.filter((s) => usable(s.id) && stats[s.id].capacity).sort((a, b) => stats[a.id].total / stats[a.id].capacity - stats[b.id].total / stats[b.id].capacity)[0];
+const usable = (id) => ['online','busy'].includes(stats[id].state);
+const num = (n) => (n == null ? '--' : Number(n).toLocaleString());
+const capacityHint = () => { const k = SERVERS.map((s) => stats[s.id].capacity).find(Boolean); return k || '--'; };
+
+function stateFor(d){ if (d.total >= d.capacity) return 'full'; return d.total / d.capacity >= 0.8 ? 'busy' : 'online'; }
+const stLabel = (s) => ({ online:t('online'), busy:t('almost'), full:t('full'), offline:t('offline'), checking:t('inspect') }[s]);
+
+const ICONS = {
+  owner:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  channel:'<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+  github:'<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>',
+  host:'<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>',
+  report:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+  tutorial:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>'
+};
+
+const ownerDigits = () => (String(LINKS.owner).match(/(\d{9,15})/) || [])[1] || '';
+function reportUrl(){
+  const sv = cur(), st = stats[sv.id] || {};
+  const lines = [t('reportMsg'), 'Server: ' + sv.name + ' (' + st.state + ')'];
+  if (resState) lines.push('Status: ' + t(resState.tk));
+  return 'https://wa.me/' + ownerDigits() + '?text=' + encodeURIComponent(lines.join('\n'));
+}
+function applyStatic(){
+  const an = $('ann'), msg = ANNOUNCEMENT[lang] || ANNOUNCEMENT.en || '';
+  an.textContent = msg; an.classList.toggle('show', !!msg);
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dataset.accent = accent;
+  renderDots(); renderLangs();
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
+  document.querySelectorAll('[data-i]').forEach((el) => { el.textContent = t(el.dataset.i, { n: capacityHint() }); });
+  if (!busy) $('go').textContent = t('btn');
+  const L = $('links'); L.innerHTML = '';
+  for (const k of ['host','owner','report','channel','github','tutorial']) {
+    if (k === 'report' && !ownerDigits()) continue;
+    if (k !== 'report' && !LINKS[k]) continue;
+    const a = document.createElement('a'); a.className = 'lk'; a.href = k === 'report' ? reportUrl() : LINKS[k];
+    if (k === 'report') a.addEventListener('click', () => { a.href = reportUrl(); }); a.target = k === 'host' ? '_self' : '_blank'; a.rel = 'noopener noreferrer';
+    a.innerHTML = '<span><svg viewBox="0 0 24 24">' + ICONS[k] + '</svg></span><div></div>';
+    a.lastChild.textContent = t(k); L.appendChild(a);
+  }
+  renderServers(); renderStats(); renderResult();
+}
+
+function renderDots(){
+  const box = $('dots'); box.replaceChildren();
+  for (const [k, c] of Object.entries(ACCENTS)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dot'; b.style.background = c;
+    b.setAttribute('aria-label', t('accent') + ': ' + k); b.setAttribute('aria-pressed', String(k === accent));
+    b.addEventListener('click', () => { accent = k; ls.set('nexus_accent', k); applyStatic(); });
+    box.appendChild(b);
+  }
+}
+function renderLangs(){
+  const ul = $('langList'); ul.replaceChildren();
+  for (const [k, name] of Object.entries(LANGS)) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.textContent = name; b.setAttribute('aria-selected', String(k === lang));
+    b.addEventListener('click', () => { lang = k; ls.set('nexus_lang', k); ul.classList.remove('open'); applyStatic(); });
+    li.appendChild(b); ul.appendChild(li);
+  }
+}
+function renderServers(){
+  const s = cur(), st = stats[s.id];
+  $('srvName').textContent = (auto ? '⚡ ' + t('auto') + ' · ' : '') + s.name;
+  $('srvDot').className = 'sdot ' + st.state;
+  $('srvLine').textContent = t('active') + ': ' + (st.total != null ? st.total : '--') + ' / ' + t('limit') + ': ' + (st.capacity != null ? st.capacity : '--');
+  const list = $('srvList'); list.innerHTML = '';
+  { const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.setAttribute('role','option'); b.setAttribute('aria-selected', String(auto));
+    b.innerHTML = '<div class="r1"><span class="n"></span></div>'; b.querySelector('.n').textContent = '⚡ ' + t('auto');
+    b.addEventListener('click', () => { auto = true; ls.set('nexus_auto', '1'); const bs = best(); if (bs) selectedId = bs.id; closeList(); renderServers(); });
+    li.appendChild(b); list.appendChild(li); }
+  for (const sv of SERVERS) {
+    const x = stats[sv.id], pct = x.capacity ? Math.min(100, Math.round(x.total / x.capacity * 100)) : 0;
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.setAttribute('role','option'); b.setAttribute('aria-selected', String(!auto && sv.id === selectedId));
+    b.disabled = x.state === 'full' || x.state === 'offline';
+    b.innerHTML = '<div class="r1"><span class="n"></span><em class="' + x.state + '">' + stLabel(x.state) + '</em></div>' +
+      '<div class="bar"><i class="' + (x.state === 'busy' || x.state === 'full' ? x.state : '') + '" style="width:' + pct + '%"></i></div>' +
+      '<small>' + (x.total != null ? x.total + ' / ' + x.capacity + ' ' + t('users') + ' · ' + x.online + ' ' + t('connected') : t('nodata')) + '</small>';
+    b.querySelector('.n').textContent = sv.name;
+    b.addEventListener('click', () => { auto = false; ls.set('nexus_auto', '0'); selectedId = sv.id; ls.set('nexus_server', sv.id); closeList(); renderServers(); });
+    li.appendChild(b); list.appendChild(li);
+  }
+}
+function closeList(){ $('srvList').classList.remove('open'); $('srvBtn').setAttribute('aria-expanded','false'); }
+$('srvBtn').addEventListener('click', () => { const o = $('srvList').classList.toggle('open'); $('srvBtn').setAttribute('aria-expanded', String(o)); });
+
+function renderStats(){
+  const live = SERVERS.filter((s) => stats[s.id].total != null);
+  const sum = (k) => live.reduce((a, s) => a + (stats[s.id][k] || 0), 0);
+  $('stOnline').textContent = live.length ? num(sum('online')) : '--';
+  $('cust').innerHTML = ''; if (live.length) { const f = t('custLine', { a: '\u0001', b: '\u0002' }).split(/(\u0001|\u0002)/); for (const part of f) { if (part === '\u0001' || part === '\u0002') { const b = document.createElement('b'); b.textContent = num(part === '\u0001' ? sum('total') : sum('online')); $('cust').appendChild(b); } else $('cust').appendChild(document.createTextNode(part)); } }
+  $('stDep').textContent = live.length ? num(sum('total')) : '--';
+  $('stViews').textContent = live.length ? num(sum('views')) : '--';
+  $('stPairs').textContent = live.length ? num(sum('pairs')) : '--';
+  const r = $('ready'), anyUp = SERVERS.some((s) => usable(s.id)), allWait = SERVERS.every((s) => stats[s.id].state === 'checking');
+  r.className = 'ready ' + (allWait ? 'wait' : anyUp ? '' : 'bad');
+  $('readyTxt').textContent = allWait ? t('checking') : anyUp ? t('ready') : t('none');
+}
+
+async function loadStats(){
+  await Promise.all(SERVERS.map(async (s) => {
+    try {
+      const r = await fetch(s.url.replace(/\/$/, '') + '/api/stats', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw 0;
+      const d = await r.json();
+      stats[s.id] = { state: stateFor(d), total: d.total, online: d.online, capacity: d.capacity, views: d.views, pairs: d.pairs };
+    } catch (_) { stats[s.id] = { state: 'offline' }; }
+  }));
+  if (auto) { const bs = best(); if (bs) selectedId = bs.id; }
+  if (!usable(selectedId)) { const alt = SERVERS.find((s) => usable(s.id)); if (alt) selectedId = alt.id; }
+  applyStatic();
+}
+
+/* result card */
+function setResult(tk, bk, o = {}){ resState = { tk, bk, ...o }; renderResult(); }
+function renderResult(){
+  const box = $('res');
+  if (!resState) { box.classList.remove('show'); return; }
+  box.classList.add('show');
+  $('resT').textContent = t(resState.tk);
+  $('resB').textContent = resState.raw ?? t(resState.bk, resState.p || {});
+  $('resCode').textContent = resState.code || '';
+  $('resRow').style.display = resState.code ? 'flex' : 'none';
+  $('copyBtn').textContent = t('copy');
+}
+function startCountdown(){
+  clearInterval(cdTimer); let s = 60;
+  const tick = () => { $('resCd').textContent = s > 0 ? t('exp', { s }) : t('expired'); if (s-- <= 0) clearInterval(cdTimer); };
+  tick(); cdTimer = setInterval(tick, 1000);
+}
+$('copyBtn').addEventListener('click', async () => {
+  const c = resState?.code; if (!c) return;
+  try { await navigator.clipboard.writeText(c); $('copyBtn').textContent = t('copied'); setTimeout(() => ($('copyBtn').textContent = t('copy')), 1800); } catch (_) {}
+});
+function watchLinked(api, number){
+  clearInterval(pollTimer); let n = 0;
+  pollTimer = setInterval(async () => {
+    if (++n > 50) return clearInterval(pollTimer);
+    try {
+      const sr = await fetch(api + '/api/webpair/status?number=' + encodeURIComponent(number)), sd = await sr.json();
+      if (sd.status === 'already-paired') { clearInterval(pollTimer); clearInterval(cdTimer); setResult('linkedT','linkedB'); loadStats(); }
+    } catch (_) {}
+  }, 3000);
+}
+function done(label){ busy = false; $('go').disabled = false; $('go').textContent = t(label); }
+
+$('pairForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); clearInterval(pollTimer); clearInterval(cdTimer);
+  const number = $('number').value.replace(/\D/g, '');
+  if (!/^\d{7,15}$/.test(number)) { setResult('badNumT','badNumB'); return; }
+  if (!usable(selectedId)) { setResult('pickT','pickB'); return; }
+  const server = cur(), api = base();
+  busy = true; $('go').disabled = true; $('go').textContent = t('busy');
+  setResult('prepT','prepB',{ p:{ s: server.name } });
+  try {
+    const r = await fetch(api + '/api/webpair/start', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ number }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'error');
+    d.status === 'recovering' ? setResult('recT','recB') : setResult('accT','accB');
+    let n = 0;
+    pollTimer = setInterval(async () => {
+      try {
+        n++;
+        const sr = await fetch(api + '/api/webpair/status?number=' + encodeURIComponent(number)), sd = await sr.json();
+        if (sd.code) { clearInterval(pollTimer); setResult('codeT','codeB',{ code: sd.code }); startCountdown(); done('again'); loadStats(); watchLinked(api, number); }
+        else if (!sr.ok || sd.status === 'error') { clearInterval(pollTimer); sd.error ? setResult('failT','failB',{ raw: sd.error }) : setResult('failT','failB'); done('retry'); }
+        else if (sd.status === 'already-paired') { clearInterval(pollTimer); setResult('pairedT','pairedB'); done('retry'); }
+        else if (sd.status === 'recovering') { setResult('recT','recB'); if (n > 60) { clearInterval(pollTimer); done('retry'); } }
+        else if (n > 60) { clearInterval(pollTimer); setResult('waitT','waitB'); done('retry'); }
+      } catch (_) {}
+    }, 1500);
+  } catch (err) { setResult('errT','', { raw: err.message }); done('retry'); loadStats(); }
+});
+
+$('langBtn').addEventListener('click', (e) => { e.stopPropagation(); $('langList').classList.toggle('open'); });
+document.addEventListener('click', () => $('langList').classList.remove('open'));
+$('modeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; ls.set('nexus_theme', theme); applyStatic(); });
+$('year').textContent = new Date().getFullYear();
+$('number').value = '';
+applyStatic(); loadStats(); setInterval(loadStats, REFRESH_MS);
+</script></body></html>
