@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d1512">
+<meta name="description" content="WhatsApp multi-device pairing — get your pair code in seconds.">
+<meta property="og:type" content="website"><meta property="og:title" content="ＰＲＩＮＣＥ ＭＩＮＩ · Web Pair">
+<meta property="og:description" content="Link your WhatsApp and get your bot online in seconds.">
+<meta property="og:image" content="https://princemin.vercel.app/assets/logo.jpg">
+<meta name="twitter:card" content="summary"><title>ＰＲＩＮＣＥ ＭＩＮＩ · Web Pair</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1512;--card:#121c17;--how:#13261d;--line:#1f3a2c;--txt:#eaf3ee;--mut:#98a8a0;--g:#22c55e;--btn:#1fbb59;--inp:#0a100d;--bad:#ff7a8a;--warn:#ffcf6b;--ico:#173626}
+[data-theme=light]{--bg:#f2f8f4;--card:#fff;--how:#e9f6ee;--line:#cfe5d8;--txt:#0e1f16;--mut:#5a6f64;--g:#15a34a;--btn:#1fbb59;--inp:#fff;--ico:#dff3e6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 Outfit,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{width:min(100%,480px);margin:0 auto;padding:14px 14px 40px}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:20px;padding:10px 12px;background:var(--card)}
+.word{font-family:Michroma,Outfit,sans-serif;color:var(--g);font-weight:700;letter-spacing:.03em;font-size:15px;white-space:nowrap}
+.chips{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--how);border-radius:999px;padding:8px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip svg{font-size:16px}
+
+.hero{text-align:center;margin:22px 0 18px}
+.ring{width:150px;height:150px;border-radius:50%;margin:0 auto 14px;padding:4px;background:conic-gradient(#22c55e,#22c55e 55%,#c2412f 80%,#22c55e)}
+.ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg);display:block}
+h1{font-family:Michroma,Outfit,sans-serif;font-size:clamp(26px,9vw,40px);margin:0;color:var(--g);letter-spacing:.02em;line-height:1.15}
+.tag{color:var(--mut);margin:8px 0 14px;font-size:18px}
+.ready{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--how);border-radius:999px;padding:8px 20px;font-weight:700;color:var(--g)}
+.ready i{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 10px var(--g)}
+.ready.bad{color:var(--bad)}.ready.bad i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.ready.wait{color:var(--warn)}.ready.wait i{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+
+.sec{display:block;color:var(--g);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:15px;margin:22px 2px 10px}
