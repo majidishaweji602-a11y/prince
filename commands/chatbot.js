@@ -1,6 +1,6 @@
 // ⟦ZUKO⟧ .chatbot — control the multilingual auto-reply (owner only)
 import { zukoGet, zukoSet } from '../lib/zuko.store.js'
-import { zukoChatReset, DEFAULT_ON } from '../lib/zuko.chatbot.js'
+import { zukoChatReset, DEFAULT_OFF } from '../lib/zuko.chatbot.js'
 
 const yes = (v) => (v ? '✅ ON' : '❌ OFF')
 const groupLabel = (g) => (g === false || g === 'off' ? '❌ OFF' : g === 'mention' ? '🔔 mention/reply tu' : '✅ kila ujumbe')
