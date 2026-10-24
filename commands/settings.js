@@ -2,9 +2,9 @@
 import { zukoGet } from '../lib/zuko.store.js'
 
 const TOGGLES = [
-  ['antilink', false], ['antisticker', false], ['antitag', false], ['antigroupmention', false], ['antibadword', false],
+  ['antilink', false], ['antisticker', false], ['antibot', false], ['antigroupstatus', false], ['antitag', false], ['antimention', false], ['antigroupmention', false], ['antibadword', false],
   ['antipromote', false], ['antidemote', false], ['antidelete', false], ['antiedit', false], ['anticall', false],
-  ['autoreact', false], ['autoread', false], ['autotyping', false], ['autobio', true], ['savestatus', false], ['autoviewstatus', false], ['autolikestatus', false], ['autostatusreact', false], ['viewonce', true]
+  ['autoreact', false], ['autoread', false], ['autotyping', false], ['autorecording', false], ['alwaysonline', false], ['autobio', true], ['savestatus', false], ['autoviewstatus', false], ['autolikestatus', false], ['autostatusreact', false], ['viewonce', true]
 ]
 
 export default {
