@@ -9,11 +9,8 @@ const BUG_SIGNATURES = [
     test: (m) => {
       const sp = m.stickerPackMessage
       if (!sp) return false
-      // Pack name with an absurd length (unicode flood)
       if (sp.name && sp.name.length > 5000) return true
-      // Sticker array with an absurd count
       if (Array.isArray(sp.stickers) && sp.stickers.length > 1000) return true
-      // Publisher overflow
       if (sp.publisher && sp.publisher.length > 5000) return true
       return false
     }
@@ -25,22 +22,24 @@ const BUG_SIGNATURES = [
       if (!im) return false
       const nfm = im.nativeFlowMessage
       if (!nfm) return false
-      // 500k buttons or anything absurd
       const b = nfm.buttons
       if (Array.isArray(b) && b.length > 200) return true
-      // Very large buttonParamsJson
       if (typeof nfm.messageParamsJson === 'string' && nfm.messageParamsJson.length > 10000) return true
       return false
     }
   },
   {
-    name: 'groupStatusMessageV2',
-    test: (m) => !!m.groupStatusMessageV2
+    // normal group-status posts are fine (use .antigroupstatus for those) — only absurdly large payloads count
+    name: 'groupStatus overflow',
+    test: (m) => {
+      const g = m.groupStatusMessageV2 || m.groupStatusMessage
+      if (!g) return false
+      return JSON.stringify(g, (k, v) => (v instanceof Uint8Array ? v.length : v)).length > 20000
+    }
   },
   {
     name: 'music attribution overflow',
     test: (m) => {
-      // Walk into contextInfo looking for statusAttributions
       const walk = (obj, depth = 0) => {
         if (!obj || depth > 6) return false
         if (obj.statusAttributions && Array.isArray(obj.statusAttributions)) {
@@ -81,12 +80,7 @@ const BUG_SIGNATURES = [
   },
   {
     name: 'placeholder mask injection',
-    test: (m) => {
-      // MASK_LINKED_DEVICES combined with excessive additional nodes
-      // (in Baileys we can't see additionalNodes from the wire — but we can
-      //  block the placeholder type that carriers these payloads)
-      return m.placeholderMessage?.type === 'MASK_LINKED_DEVICES'
-    }
+    test: (m) => m.placeholderMessage?.type === 'MASK_LINKED_DEVICES'
   },
   {
     name: 'button array with empty objects',
@@ -94,7 +88,6 @@ const BUG_SIGNATURES = [
       const im = m.interactiveMessage
       const b = im?.nativeFlowMessage?.buttons
       if (!Array.isArray(b)) return false
-      // Count how many are empty or near-empty objects
       let emptyCount = 0
       for (const btn of b) {
         if (btn && typeof btn === 'object' && Object.keys(btn).length === 0) emptyCount++
@@ -124,6 +117,7 @@ export default {
     try {
       const opt = (z.args?.[0] || '').toLowerCase()
       const key = 'antibug'
+      if (z.isGroup && ['on', 'off'].includes(opt) && !z.isAdmin) return z.reply('⛔ Group admins only.')
 
       if (opt === 'on') {
         zukoSet(z.jid, key, true)
@@ -136,11 +130,10 @@ export default {
       }
 
       if (opt === 'test') {
-        // Built-in self-test with fake bug structures
         const fakes = [
           { stickerPackMessage: { name: 'A'.repeat(10000), stickers: [] } },
           { interactiveMessage: { nativeFlowMessage: { buttons: new Array(500) } } },
-          { groupStatusMessageV2: { message: {} } },
+          { groupStatusMessageV2: { message: { conversation: 'A'.repeat(30000) } } },
           { placeholderMessage: { type: 'MASK_LINKED_DEVICES' } },
           { stickerPackMessage: { stickers: new Array(5000) } }
         ]
@@ -172,14 +165,10 @@ export default {
       await z.reply(`❌ *Antibug failed*\n${e.message}`)
       await z.react('❌').catch(() => {})
     }
-  },
-
-  // ─── Hook: called by the router before commands run ───
-  // Your router must call `antibugScan` on every incoming message.
-  // If it returns true, the message was a bug and should be dropped.
+  }
 }
 
-// ─── The scanner — export it so the router can call it ───
+// ─── The scanner — the router (core/zuko.handler.js) calls this on every incoming message ───
 export async function antibugScan(session, msg) {
   if (!msg?.message) return false
   if (!msg.key) return false
@@ -214,8 +203,6 @@ export async function antibugScan(session, msg) {
     console.warn('[antibug] delete failed:', e.message)
   }
 
-  // Log the block
   console.log(`🛡️ [antibug] blocked "${hit}" in ${jid} from ${msg.key.participant || jid}`)
-
   return true
-}
+                    }
