@@ -8,13 +8,14 @@ import { zukoResumeAll } from './core/zuko.sock.js'
 import { zukoAuthInit } from './core/zuko.auth.js'
 import { zukoStoreInit } from './lib/zuko.store.js'
 import { zukoLog } from './lib/zuko.utils.js'
+import { zukoStartAutoUpdate } from './lib/zuko.updater.js'
 
 if (zukoHub.sig !== ZUKO_SIG) throw new Error('ZUKO signature missing — core tampered')
 
 console.log(`
   ╔══════════════════════════════╗
   ║   𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸           ║
-  ║   engraved by  ⓅⓇⒾⓃⒸⒺ      ║
+  ║   ⓅⓇⒾⓃⒸⒺ      ║
   ╚══════════════════════════════╝
 `)
 
@@ -29,4 +30,5 @@ await zukoStoreInit()
 await zukoLoadCommands()
 zukoServe()
 await zukoResumeAll()
+zukoStartAutoUpdate()
 zukoLog.ok(`${zukoCfg.botName} ready`)
