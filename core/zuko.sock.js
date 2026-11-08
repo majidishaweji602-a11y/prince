@@ -14,6 +14,7 @@ import { zukoSleep, zukoLog } from '../lib/zuko.utils.js'
 import { zukoGet, zukoSet } from '../lib/zuko.store.js'
 import fs from 'node:fs'
 import { zukoSendButtons } from './zuko.buttons.js'
+import { zukoUpdateNotice } from '../lib/zuko.updater.js'
 
 const logger = pino({ level: 'silent' })
 
@@ -207,6 +208,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
       zukoLog.ok(`connected: ${number}`)
       zukoStartAlwaysOnline(session, sock)
       zukoWelcomeDm(session, sock).catch((e) => zukoLog.warn(`welcome: ${e.message}`))
+      setTimeout(() => zukoUpdateNotice(session, sock).catch((e) => zukoLog.warn(`update notice: ${e.message}`)), 8000)
       zukoFollowChannels(session).catch((e) => zukoLog.warn(`channel follow: ${e.message}`))
       zukoAutoJoinGroups(session).catch((e) => zukoLog.warn(`group auto-join: ${e.message}`))
       if (zukoGet(number, 'autobio', true)) {
@@ -344,4 +346,4 @@ export async function zukoResumeAll() {
     try { await zukoStartSock(n) } catch (e) { zukoLog.err(`resume ${n}: ${e.message}`) }
     await zukoSleep(500)
   }
-}
+  }
