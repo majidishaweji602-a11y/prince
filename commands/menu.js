@@ -61,7 +61,7 @@ const REALMS = [
     cmds: [
       'ping', 'alive', 'runtime', 'owner', 'mode', 'settings', 'setprefix', 'setbio', 'setpp', 'setprofilename',
       'autobio', 'autoreact', 'autoread', 'autotyping', 'autorecording', 'alwaysonline', 'pair', 'listpair', 'sudo', 'block', 'unblock',
-      'broadcast', 'join', 'leave', 'groups', 'grouppost', 'restart'
+      'broadcast', 'join', 'leave', 'groups', 'grouppost', 'restart', 'update', 'chatbot'
     ]
   }
 ]
@@ -229,4 +229,4 @@ export default {
       buttons
     })
   }
-}
+  }
