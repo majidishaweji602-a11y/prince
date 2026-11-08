@@ -17,7 +17,7 @@ export async function zukoClusterInit() {
     return
   }
   const url = process.env.DATABASE_URL
-  const ssl = /rlwy\.net|proxy/.test(url) || process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined
+  const ssl = /rlwy\.net|proxy|amazonaws\.com|heroku/.test(url) || process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined
   pool = new pg.Pool({ connectionString: url, ssl, max: 5 })
   await pool.query(`create table if not exists zuko_workers (
     worker_id text primary key, base_url text not null, status text not null default 'online',
@@ -90,4 +90,4 @@ export async function zukoOwnedSessions(numbers) {
   const { rows } = await pool.query('select session from zuko_assignments where worker_id=$1', [workerId])
   const owned = new Set(rows.map(r => r.session))
   return numbers.filter(n => owned.has(n))
-}
+        }
