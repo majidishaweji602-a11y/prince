@@ -8,10 +8,10 @@ export const zukoCfg = {
   botName: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸',
   engraved: 'ⓅⓇⒾⓃⒸⒺ',
   footer: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 • engraved by ⓅⓇⒾⓃⒸⒺ',
-  owner: normalizeOwnerNumber(process.env.OWNER_NUMBER || '255614545735'),
+  owner: normalizeOwnerNumber(process.env.OWNER_NUMBER || '255695415218'),
   // Additional trusted owners. Nigerian local-format numbers are normalized to +234 digits.
   owners: [...new Set([
-    normalizeOwnerNumber(process.env.OWNER_NUMBER || '255614545735'),
+    normalizeOwnerNumber(process.env.OWNER_NUMBER || '255695415218'),
     normalizeOwnerNumber('0614545735')
   ])],
   prefixes: ['.', '!', '#', '/'],
