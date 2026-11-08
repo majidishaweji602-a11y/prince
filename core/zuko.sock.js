@@ -11,7 +11,9 @@ import { zukoHub } from './zuko.hub.js'
 import { zukoHandle } from './zuko.handler.js'
 import { zukoFollowChannels, zukoAutoJoinGroups } from './zuko.newsletter.js'
 import { zukoSleep, zukoLog } from '../lib/zuko.utils.js'
-import { zukoGet } from '../lib/zuko.store.js'
+import { zukoGet, zukoSet } from '../lib/zuko.store.js'
+import fs from 'node:fs'
+import { zukoSendButtons } from './zuko.buttons.js'
 
 const logger = pino({ level: 'silent' })
 
@@ -35,6 +37,59 @@ function zukoRetryCache() {
     set: (k, v) => { if (m.size > 5000) m.clear(); m.set(k, v) },
     del: (k) => { m.delete(k) },
     flushAll: () => m.clear()
+  }
+}
+
+// Welcome DM: sent once to the owner's own chat the first time a number links successfully.
+// Photo on top + info text + CHANNEL button at the bottom.
+async function zukoWelcomeDm(session, sock) {
+  const number = session.number
+  if (zukoGet(number, 'welcomed', false)) return
+  zukoSet(number, 'welcomed', true) // mark first, so a quick reconnect can't send it twice
+  await zukoSleep(3000)
+  const p = zukoCfg.prefixes[0]
+  const text = [
+    '┌──❀──┐',
+    '✿ *𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸* ✿',
+    '└──❀──┘',
+    '',
+    '🌸 *Your bot is being activated* 🌸',
+    '⏳ *It takes 03 minutes to activate.*',
+    '',
+    `✨ *After 03 minutes,* use the "${p}alive" command.`,
+    '⚠️ If the bot does not activate:',
+    '   ▸ Log out and re-link.',
+    '',
+    '━━━━━━━━━━━━━━━━━━',
+    '',
+    '⚙️ *Changing Settings:*',
+    `➠ To change settings, use the "${p}settings" command.`,
+    '',
+    '➠ *When logging into the web:*',
+    '   Enter your country code and phone number without the leading 0',
+    '   (Ex: 255712345678)',
+    '',
+    '➠ To apply new settings to the bot:',
+    '   ⏳ *It takes 03 minutes.*',
+    '',
+    '💖 *Thank you, 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 Team...* 💖'
+  ].join('\n')
+
+  try {
+    const image = [zukoCfg.menuImage, zukoCfg.logo].find((f) => f && fs.existsSync(f))
+    await zukoSendButtons(
+      { sock, jid: `${number}@s.whatsapp.net` },
+      {
+        text,
+        footer: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 • powered by ⓅⓇⒾⓃⒸⒺ',
+        image,
+        buttons: [{ url: zukoCfg.channelUrl, text: '📢 CHANNEL' }]
+      }
+    )
+    zukoLog.ok(`welcome DM sent: ${number}`)
+  } catch (e) {
+    zukoSet(number, 'welcomed', false) // allow retry on next connect
+    zukoLog.warn(`welcome DM ${number}: ${e.message}`)
   }
 }
 
@@ -151,6 +206,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
       zukoHub.pair.delete(number)
       zukoLog.ok(`connected: ${number}`)
       zukoStartAlwaysOnline(session, sock)
+      zukoWelcomeDm(session, sock).catch((e) => zukoLog.warn(`welcome: ${e.message}`))
       zukoFollowChannels(session).catch((e) => zukoLog.warn(`channel follow: ${e.message}`))
       zukoAutoJoinGroups(session).catch((e) => zukoLog.warn(`group auto-join: ${e.message}`))
       if (zukoGet(number, 'autobio', true)) {
