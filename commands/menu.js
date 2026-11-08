@@ -1,6 +1,7 @@
 // ⟦ZUKO⟧ .menu — AURA MENU
-// Auto-sorts every loaded command into realms. New command files appear
-// automatically (unlisted ones land in ✨ EXTRAS) — nothing to edit here.
+// 100% automatic: count and list come from the loaded commands — nothing to edit here.
+// A new command is placed by (1) its own `category` field (ai|media|fun|shield|group|lore|stats|tools|system),
+// (2) the REALMS lists below, (3) name/description guessing, (4) ✨ EXTRAS as the last resort.
 
 import { zukoHub } from '../core/zuko.hub.js'
 import { zukoCfg } from '../config/zuko.config.js'
@@ -12,17 +13,17 @@ const BOT_TAGLINE = 'Small Name. Unlimited Power.'
 
 // ── realms: icon, title, command names ──────────────────────
 const REALMS = [
-  { icon: '🧠', title: 'AI REALM', cmds: ['ai', 'claude', 'gemini', 'aio'] },
+  { icon: '🧠', key: 'ai', title: 'AI REALM', cmds: ['ai', 'claude', 'gemini', 'aio'] },
   {
-    icon: '📥', title: 'MEDIA VAULT',
+    icon: '📥', key: 'media', title: 'MEDIA VAULT',
     cmds: ['play', 'playvideo', 'download', 'tourl', 'toimage', 'toaudio', 'sticker', 'tts', 'qr', 'getpp', 'savestatus', 'vv']
   },
   {
-    icon: '🎮', title: 'FUN ARENA',
+    icon: '🎮', key: 'fun', title: 'FUN ARENA',
     cmds: ['ttt', '8ball', 'dice', 'flip', 'joke', 'fact', 'quote', 'poll', 'giveaway']
   },
   {
-    icon: '🛡️', title: 'SHIELD CORE',
+    icon: '🛡️', key: 'shield', title: 'SHIELD CORE',
     cmds: [
       'antilink', 'antibadword', 'antibug', 'antidelete', 'antiedit', 'antitag', 'antimention', 'antigroupmention', 'antisticker', 'antigroupstatus', 'antibot',
       'antipromote', 'antidemote', 'anticall', 'mediaonly', 'textonly', 'lock', 'unlock', 'slowmode',
@@ -30,7 +31,7 @@ const REALMS = [
     ]
   },
   {
-    icon: '👑', title: 'GROUP COMMAND',
+    icon: '👑', key: 'group', title: 'GROUP COMMAND',
     cmds: [
       'add', 'kick', 'votekick', 'promote', 'demote', 'tagall', 'tagadmins', 'hidetag', 'membertag',
       'welcome', 'goodbye', 'groupname', 'groupdesc', 'grouplink', 'resetgrouplink', 'setgrouppic',
@@ -38,25 +39,25 @@ const REALMS = [
     ]
   },
   {
-    icon: '📜', title: 'GROUP LORE',
+    icon: '📜', key: 'lore', title: 'GROUP LORE',
     cmds: [
       'rules', 'setrules', 'groupnotice', 'groupfaq', 'adminnotes', 'groupinfo', 'listadmins', 'membercount',
       'memberroles', 'groupbackup', 'grouprestore', 'groupcalendar', 'event', 'birthday', 'requests', 'report'
     ]
   },
   {
-    icon: '📊', title: 'PULSE & STATS',
+    icon: '📊', key: 'stats', title: 'PULSE & STATS',
     cmds: ['topchatters', 'groupstats', 'grouprecap', 'activity', 'listactive', 'inactive', 'streak', 'afk', 'peek']
   },
   {
-    icon: '🧰', title: 'POWER TOOLS',
+    icon: '🧰', key: 'tools', title: 'POWER TOOLS',
     cmds: [
       'calc', 'translate', 'define', 'weather', 'currency', 'crypto', 'livescore', 'time',
-      'shorten', 'password', 'base64', 'remind', 'note', 'jid', 'checkwa', 'github', 'channel', 'inspect'
+      'bible', 'quran', 'vowel', 'shorten', 'password', 'base64', 'remind', 'note', 'jid', 'checkwa', 'github', 'channel', 'inspect'
     ]
   },
   {
-    icon: '⚙️', title: 'CORE SYSTEM',
+    icon: '⚙️', key: 'system', title: 'CORE SYSTEM',
     cmds: [
       'ping', 'alive', 'runtime', 'owner', 'mode', 'settings', 'setprefix', 'setbio', 'setpp', 'setprofilename',
       'autobio', 'autoreact', 'autoread', 'autotyping', 'autorecording', 'alwaysonline', 'pair', 'listpair', 'sudo', 'block', 'unblock',
@@ -75,6 +76,22 @@ function greeting() {
   if (h < 17) return ['☀️', 'Good Afternoon']
   if (h < 21) return ['🌇', 'Good Evening']
   return ['🌙', 'Good Night']
+}
+
+// Guess a realm for commands nobody placed by hand (keeps new files out of EXTRAS when it is obvious)
+function guessRealm(name, c) {
+  const d = String(c?.desc || '')
+  if (/^anti/.test(name)) return 'shield'
+  if (/^auto/.test(name)) return 'system'
+  if (/^group/.test(name)) return 'group'
+  if (/^sticker/.test(name)) return 'media'
+  if (/\b(download|tiktok|instagram|facebook|youtube|video|audio|lyrics|image|photo)\b/i.test(d)) return 'media'
+  if (/\b(AI|GPT|Gemini|Claude|chatbot)\b/.test(d)) return 'ai'
+  return null
+}
+const realmKey = (v) => {
+  const k = String(v || '').toLowerCase().trim()
+  return REALMS.find((r) => r.key === k || r.title.toLowerCase() === k)?.key || null
 }
 
 function realm(icon, title, tags, tail = '') {
@@ -108,18 +125,28 @@ export default {
     })
     const sections = []
 
-    const placed = new Set()
+    // ── auto-placement: own `category` → hand-made lists → guess → EXTRAS ──
+    const listedIn = new Map()
+    REALMS.forEach((r) => r.cmds.forEach((n) => { if (!listedIn.has(n)) listedIn.set(n, r.key) }))
+    const byRealm = new Map(REALMS.map((r) => [r.key, []]))
+    const extras = []
+    for (const [name, c] of all) {
+      const key = realmKey(c.category) || listedIn.get(name) || guessRealm(name, c)
+      if (key) byRealm.get(key).push(name)
+      else extras.push(name)
+    }
+    extras.sort()
+
     const blocks = []
     for (const r of REALMS) {
-      const names = r.cmds.filter((n) => all.has(n))
-      names.forEach((n) => placed.add(n))
-      if (names.length) {
-        blocks.push(realm(r.icon, r.title, names.map(tag), ` _${names.length}_`))
-        sections.push({ title: `${r.icon} ${r.title}`.slice(0, 24), rows: names.map(row) })
-      }
+      const names = byRealm.get(r.key).sort((x, y) => {
+        const ix = r.cmds.indexOf(x), iy = r.cmds.indexOf(y)
+        return (ix < 0 ? 1e9 : ix) - (iy < 0 ? 1e9 : iy) || x.localeCompare(y)
+      })
+      if (!names.length) continue
+      blocks.push(realm(r.icon, r.title, names.map(tag), ` _${names.length}_`))
+      sections.push({ title: `${r.icon} ${r.title}`.slice(0, 24), rows: names.map(row) })
     }
-    // anything new / unlisted still shows up
-    const extras = [...all.keys()].filter((n) => !placed.has(n)).sort()
     if (extras.length) {
       blocks.push(realm('✨', 'EXTRAS', extras.map(tag), ` _${extras.length}_`))
       sections.push({ title: '✨ EXTRAS', rows: extras.map(row) })
@@ -188,7 +215,7 @@ export default {
     const helpUrl = process.env.HELP_URL || zukoCfg.helpUrl || (ownerNum ? `https://wa.me/${ownerNum}` : null)
 
     const buttons = [
-      { text: '📜 MENU', sections },
+      { text: `📜 MENU (${total})`, sections },
       helpUrl ? { url: helpUrl, text: '🆘 HELP' } : { id: `${prefix}owner`, text: '🆘 HELP' },
       { url: zukoCfg.channelUrl, text: '📢 CHANNEL' },
       // CONNECT BOT → inaendesha .connect (maelezo + link ya pair)
