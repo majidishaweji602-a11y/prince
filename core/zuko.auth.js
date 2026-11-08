@@ -1,4 +1,4 @@
-// ⟦ZUKO⟧ auth storage — Postgres when DATABASE_URL is set (Railway, no volume needed), else local files
+// ⟦ZUKO⟧ auth storage — Postgres when DATABASE_URL is set (Railway/Heroku), else local files
 import fs from 'node:fs'
 import path from 'node:path'
 import pg from 'pg'
@@ -17,8 +17,8 @@ export async function zukoAuthInit() {
     zukoLog.warn('DATABASE_URL not set → sessions stored on local disk (lost on redeploy without a volume)')
     return
   }
-  // Railway's public proxy needs SSL; the private network (*.railway.internal) does not
-  const ssl = /rlwy\.net|proxy/.test(URL) || process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined
+  // Railway's public proxy and Heroku Postgres need SSL; Railway's private network does not
+  const ssl = /rlwy\.net|proxy|amazonaws\.com|heroku/.test(URL) || process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined
   pool = new pg.Pool({ connectionString: URL, ssl, max: 5 })
   await pool.query(`create table if not exists zuko_auth (
     session text not null, key text not null, value text not null,
