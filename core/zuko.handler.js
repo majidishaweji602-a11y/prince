@@ -10,6 +10,7 @@ import { zukoGroup } from '../lib/zuko.admin.js'
 import { zukoIsExempt, zukoPunish } from '../lib/zuko.shield.js'
 import { zukoLooksLikeBot, zukoIsOwnSession, zukoIsGroupStatus } from '../lib/zuko.antibot.js'
 import { zukoPresenceOnMessage } from '../lib/zuko.presence.js'
+import { antibugScan } from '../commands/antibug.js'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -75,7 +76,7 @@ async function sendOwnerCopy(session, original, title, body) {
     const content = original?.message || {}
     const m = content.ephemeralMessage?.message || content.viewOnceMessageV2?.message || content.viewOnceMessage?.message || content
     const t = mediaType(m)
-    await sock.sendMessage(ownerJid, { text: `${title}\\n${body}` })
+    await sock.sendMessage(ownerJid, { text: `${title}\n${body}` })
     if (t) {
       const { downloadContentFromMessage } = await import('@rennzsync/baileys')
       const stream = await downloadContentFromMessage(m[t], t.replace('Message','').toLowerCase())
@@ -142,6 +143,9 @@ export async function zukoHandle(session, upsert) {
       const jid = msg.key.remoteJid
       if (!jid) continue
 
+      // antibug: crash payloads are dropped (and deleted) before anything else touches them
+      if (!msg.key.fromMe && (await antibugScan(session, msg))) continue
+
       // Archive revoke/edit protocol events for the linked account owner.
       const protocol = msg.message.protocolMessage
       if (protocol?.key && ([ 'REVOKE', 'MESSAGE_EDIT' ].includes(String(protocol.type)) || protocol.type === 0 || protocol.type === 14)) {
@@ -149,7 +153,7 @@ export async function zukoHandle(session, upsert) {
         const cacheKey = `${session.number}:${oldKey.remoteJid}:${oldKey.id}`
         const cached = recentMessages.get(cacheKey)
         if ((protocol.type === 'REVOKE' || protocol.type === 0) && zukoGet(session.number, 'antidelete', false) && cached)
-          await sendOwnerCopy(session, cached, '🗑️ Deleted message', `Chat: ${oldKey.remoteJid}\\nFrom: ${cached.key?.participant || oldKey.remoteJid}`)
+          await sendOwnerCopy(session, cached, '🗑️ Deleted message', `Chat: ${oldKey.remoteJid}\nFrom: ${cached.key?.participant || oldKey.remoteJid}`)
         if (protocol.type === 'MESSAGE_EDIT' && zukoGet(session.number, 'antiedit', false)) {
           await sendOwnerCopy(session, msg, '✏️ Edited message (new version)', `Chat: ${oldKey.remoteJid}`)
           if (cached) await sendOwnerCopy(session, cached, '✏️ Edited message (previous version)', `Chat: ${oldKey.remoteJid}`)
@@ -235,7 +239,7 @@ export async function zukoHandle(session, upsert) {
       if (jid.endsWith('@g.us') && !msg.key.fromMe) {
         const c = unwrap(msg.message)
         // antisticker: stickers from non-admins -> delete + warn (admins/owner/sudo are exempt)
-        if (zukoGet(session.number, 'antisticker', false) && c.stickerMessage) {
+        if (zukoGet(session.number, 'antisticker', false) && (c.stickerMessage || c.lottieStickerMessage)) {
           if (!(await zukoIsExempt(sock, session, jid, msg))) {
             await zukoPunish(sock, session, jid, msg, 'antisticker', 'stickers are not allowed')
             continue
@@ -436,4 +440,4 @@ export async function zukoHandle(session, upsert) {
       zukoLog.err(`handler error: ${message}${stack ? `\n${stack}` : ''}`)
     }
   }
-  }
+      }
