@@ -256,7 +256,7 @@ export async function zukoHandle(session, upsert) {
           (abCtx.stanzaId && zukoLooksLikeBot({ key: { id: abCtx.stanzaId } }, null)) ||
           (abCtx.mentionedJid || []).some((j) => zukoHub.sessions.has(zukoNumber(j)))
         )
-        if (zukoGet(session.number, 'antibot', false) && !zukoIsOwnSession(msg) && (looksLikeBotCmd || talksToBot || zukoLooksLikeBot(msg, c))) {
+        if (zukoGet(session.number, 'antibot', false) && (looksLikeBotCmd || talksToBot || zukoLooksLikeBot(msg, c))) {
           if (!(await zukoIsExempt(sock, session, jid, msg))) {
             await zukoPunish(sock, session, jid, msg, 'antibot', 'bots are not allowed here')
             continue
