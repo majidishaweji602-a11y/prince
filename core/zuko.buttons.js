@@ -77,6 +77,7 @@ export async function zukoSendButtons(zuko, { text, footer = zukoCfg.footer, but
     list = list
       .filter((b) => !b.copy)
       .map((b) => (b.sections ? { id: `${p}menu all`, text: b.text } : b.url ? { id: `${p}channel`, text: b.text } : b))
+      .filter((b, i, a) => a.findIndex((x) => x.id === b.id) === i) // HELP + CHANNEL both → .channel: keep one so CONNECT BOT isn't cut
       .slice(0, 3)
   }
 
@@ -181,7 +182,7 @@ async function sendNativeFlow(zuko, { text, footer, buttons, image }) {
               buttons: buttons.map((b) => b.sections
                 ? { name: 'single_select', buttonParamsJson: JSON.stringify({ title: b.text, sections: b.sections }) }
                 : b.copy
-                  ? { name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: b.text, copy_code: String(b.copy) }) }
+                  ? { name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: b.text, id: `copy_${Date.now()}`, copy_code: String(b.copy) }) }
                   : b.url
                   ? { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: b.text, url: b.url, merchant_url: b.url }) }
                   : { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: b.text, id: b.id }) })
@@ -197,4 +198,4 @@ async function sendNativeFlow(zuko, { text, footer, buttons, image }) {
     zukoLog.warn(`native-flow buttons failed: ${e?.message || e}`)
     return false
   }
-      }
+              }
