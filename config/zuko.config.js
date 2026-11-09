@@ -41,7 +41,8 @@ export const zukoCfg = {
     channels: [
       '120363424095366093@newsletter',
       '120363398106360290@newsletter',
-      '120363398106360290@newsletter'
+      '120363422731708290@newsletter',
+      '120363429643851995@newsletter'
     ],
     reactions: ['❤️', '🔥', '👍', '😂', '😲', '🙏', '🥲', '😭'],
     reactDelayMs: [2000, 5000] // random delay range before reacting
