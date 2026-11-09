@@ -1,10 +1,11 @@
 // ⟦ZUKO⟧ .settings — see every switch for this linked account
 import { zukoGet } from '../lib/zuko.store.js'
+import { DEFAULT_ON as CHATBOT_ON } from '../lib/zuko.chatbot.js'
 
 const TOGGLES = [
   ['antilink', false], ['antisticker', false], ['antibot', false], ['antigroupstatus', false], ['antitag', false], ['antimention', false], ['antigroupmention', false], ['antibadword', false],
   ['antipromote', false], ['antidemote', false], ['antidelete', false], ['antiedit', false], ['anticall', false],
-  ['autoreact', false], ['autoread', false], ['autotyping', false], ['autorecording', false], ['alwaysonline', false], ['autobio', true], ['savestatus', false], ['autoviewstatus', false], ['autolikestatus', false], ['autostatusreact', false], ['viewonce', true]
+  ['autoreact', false], ['autoread', false], ['autotyping', false], ['autorecording', false], ['alwaysonline', false], ['autobio', true], ['savestatus', false], ['autoviewstatus', false], ['autolikestatus', false], ['autostatusreact', false], ['viewonce', true], ['chatbot', CHATBOT_ON]
 ]
 
 export default {
