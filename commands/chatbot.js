@@ -35,4 +35,5 @@ export default {
       `🤖 Chatbot: *${on ? 'ON' : 'OFF'}*\n👥 Groups: *${zukoGet(ns, 'chatbot:groups', 'all')}*\n🌍 Language: *${zukoGet(ns, 'chatbot:lang', 'auto')}*\n\n` +
       `${z.prefix}chatbot on | off\n${z.prefix}chatbot groups all|mention|off\n${z.prefix}chatbot lang <language|auto>`
     )
-        }
+  }
+}
