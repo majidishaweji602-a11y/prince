@@ -1,2 +1,11 @@
-async function isAdmin(z){const m=await z.sock.groupMetadata(z.jid);const me=m.participants.find(p=>p.id?.split(':')[0]===z.sender?.split(':')[0]||p.phoneNumber===z.sender);return z.isOwner||!!me?.admin}
-export default {name:'grouplink',aliases:['invite-link','linkgroup'],desc:'Get the group invite link',async run(z){if(!z.isGroup)return z.reply('👥 Groups only.');if(!(await isAdmin(z)))return z.reply('⛔ Group admins only.');const code=await z.sock.groupInviteCode(z.jid);return z.reply(`🔗 https://chat.whatsapp.com/${code}`)}}
+import { zukoGuard } from '../lib/zuko.admin.js'
+export default {
+  name: 'grouplink',
+  aliases: ['invite-link', 'linkgroup'],
+  desc: 'Get the group invite link',
+  async run(z) {
+    if (!(await zukoGuard(z))) return
+    const code = await z.sock.groupInviteCode(z.jid)
+    return z.reply(`🔗 https://chat.whatsapp.com/${code}`)
+  }
+}
