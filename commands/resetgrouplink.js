@@ -1,2 +1,12 @@
-async function isAdmin(z){const m=await z.sock.groupMetadata(z.jid);const me=m.participants.find(p=>p.id?.split(':')[0]===z.sender?.split(':')[0]||p.phoneNumber===z.sender);return z.isOwner||!!me?.admin}
-export default {name:'resetgrouplink',aliases:['revoke-link'],desc:'Reset the group invite link',async run(z){if(!z.isGroup)return z.reply('👥 Groups only.');if(!(await isAdmin(z)))return z.reply('⛔ Group admins only.');await z.sock.groupRevokeInvite(z.jid);const code=await z.sock.groupInviteCode(z.jid);return z.reply(`♻️ Invite link reset.\nhttps://chat.whatsapp.com/${code}`)}}
+import { zukoGuard } from '../lib/zuko.admin.js'
+export default {
+  name: 'resetgrouplink',
+  aliases: ['revoke-link', 'resetlink'],
+  desc: 'Reset the group invite link',
+  async run(z) {
+    if (!(await zukoGuard(z))) return
+    await z.sock.groupRevokeInvite(z.jid)
+    const code = await z.sock.groupInviteCode(z.jid)
+    return z.reply(`♻️ Invite link reset.\nhttps://chat.whatsapp.com/${code}`)
+  }
+}
