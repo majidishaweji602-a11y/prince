@@ -9,7 +9,7 @@ const MAX_SECS = 60
 
 export default {
   name: 'alwaysonline',
-  aliases: ['online', 'aonline'],
+  aliases: ['aonline'],
   owner: true,
   desc: 'Keep the account showing as online. Usage: .alwaysonline on | off | time <sekunde>',
   async run(z) {
@@ -60,4 +60,4 @@ export default {
 
     return z.reply(`${status()}\n\nUsage: ${usage}`)
   }
-    }
+}
