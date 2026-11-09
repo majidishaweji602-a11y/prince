@@ -11,6 +11,7 @@ import { zukoIsExempt, zukoPunish } from '../lib/zuko.shield.js'
 import { zukoLooksLikeBot, zukoIsOwnSession, zukoIsGroupStatus } from '../lib/zuko.antibot.js'
 import { zukoPresenceOnMessage } from '../lib/zuko.presence.js'
 import { antibugScan } from '../commands/antibug.js'
+import { zukoChatbot } from '../lib/zuko.chatbot.js'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -383,6 +384,10 @@ export async function zukoHandle(session, upsert) {
         }
       }
 
+      // AI chatbot auto-reply: only when the owner switched it ON (.chatbot on).
+      // Real commands always win inside the hook.
+      if (await zukoChatbot({ sock, session, jid, msg, raw })) continue
+
       // Per-account prefix override: unset = configured defaults, '' = no prefix.
       const prefixSetting = zukoGet(session.number, 'prefix', undefined)
       let prefix
@@ -450,4 +455,4 @@ export async function zukoHandle(session, upsert) {
       zukoLog.err(`handler error: ${message}${stack ? `\n${stack}` : ''}`)
     }
   }
-      }
+  }
