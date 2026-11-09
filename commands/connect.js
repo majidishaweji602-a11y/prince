@@ -74,10 +74,16 @@ export default {
 
       const result = zukoHub.pair.get(number)
       if (result?.status === 'ready' && result.code) {
-        return zuko.reply(
+        const text =
           `🔐 *PAIRING CODE*\n\n📱 Namba: +${number}\n🔑 Code: *${result.code}*\n\n` +
-          `Kwenye simu hiyo: WhatsApp ➜ Linked devices ➜ Link a device ➜ Link with phone number ➜ weka code.`
-        )
+          `Kwenye simu hiyo: WhatsApp ➜ Linked devices ➜ Link a device ➜ Link with phone number ➜ weka code.\n\n` +
+          `👇 Bonyeza batani kunakili code.`
+        // batani la Copy Code (kama .pair); kama batani halikutumwa, tuma maandishi ya kawaida
+        try {
+          return await zuko.buttons({ text, buttons: [{ text: '📋 Copy Code', copy: result.code }] })
+        } catch {
+          return zuko.reply(text.replace('\n\n👇 Bonyeza batani kunakili code.', ''))
+        }
       }
       if (result?.status === 'error') {
         return zuko.reply(`❌ Imeshindikana: ${result.error || 'WhatsApp imekataa ombi'}`)
