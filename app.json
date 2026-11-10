@@ -8,6 +8,9 @@
     "UPDATE_BRANCH": { "description": "Branch to follow", "value": "main" },
     "HEROKU_APP_NAME": { "description": "The name you give this Heroku app (needed for .update now)", "required": true },
     "HEROKU_API_KEY": { "description": "Token from: heroku authorizations:create (keep it secret)", "required": true },
+    "GITHUB_WEBHOOK_SECRET": { "description": "Random secret you also paste into the GitHub webhook (enables instant deploy on push)", "required": false },
+    "TURNSTILE_SITEKEY": { "description": "Cloudflare Turnstile site key (human check on the pairing page)", "required": false },
+    "TURNSTILE_SECRET": { "description": "Cloudflare Turnstile secret key", "required": false },
     "AUTO_UPDATE": { "description": "true = check GitHub automatically", "value": "true" },
     "MAX_SESSIONS": { "description": "Max linked WhatsApp accounts", "value": "50" }
   },
