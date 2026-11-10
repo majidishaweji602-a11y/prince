@@ -184,6 +184,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 <form id="pairForm" autocomplete="off">
   <span class="sec" data-i="numLabel">WhatsApp number</span>
   <input id="number" name="number" inputmode="numeric" autocomplete="off" placeholder="255xxxxxxxxx" minlength="7" maxlength="15" required>
+  <div id="humanBox" style="display:none;margin-top:12px;min-height:65px"></div>
   <button class="go" id="go" type="submit" data-i="btn">Get Pair Code</button>
 </form>
 
@@ -291,6 +292,7 @@ const T = {
   deployed:'Bots deployed',views:'Page views',pairs:'Pair requests',
   online:'Online',almost:'Almost full',full:'Full',offline:'Offline',inspect:'Checking',nodata:'No data',users:'bots',connected:'connected now',
   badNumT:'Check the number',badNumB:'Enter 7–15 digits, including your country code.',
+  humanT:'Human check',humanB:'Please complete the human check above, then try again.',
   pickT:'Select Server',pickB:'This server is not available. Pick another one.',
   prepT:'Preparing your code',prepB:'Connecting to {s}. Keep this page open.',
   failoverT:'Trying another server',failoverB:'{a} did not respond. Switching to {b} automatically…',
@@ -318,6 +320,7 @@ const T = {
   deployed:'Bots zilizodeploy',views:'Page views',pairs:'Pair requests',
   online:'Online',almost:'Karibu kujaa',full:'Imejaa',offline:'Offline',inspect:'Inakagua',nodata:'Hakuna data',users:'bots',connected:'zimeunganishwa sasa',
   badNumT:'Hakiki namba',badNumB:'Weka tarakimu 7–15, pamoja na country code.',
+  humanT:'Uthibitisho wa binadamu',humanB:'Kamilisha uthibitisho hapo juu kisha jaribu tena.',
   pickT:'Chagua Server',pickB:'Server hii haipatikani. Chagua nyingine.',
   prepT:'Inaandaa code yako',prepB:'Inaunganishwa na {s}. Acha ukurasa huu wazi.',
   failoverT:'Inajaribu server nyingine',failoverB:'{a} haikujibu. Inahamia {b} kiotomatiki…',
@@ -369,6 +372,34 @@ const pctOf = (x) => (x.capacity ? Math.min(100, Math.round(x.total / x.capacity
 const normDigits = (s) => s.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 1776).replace(/[०-९]/g, (d) => d.charCodeAt(0) - 2406);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const apiOf = (s) => s.url.replace(/\/$/, '');
+// ── Human check (Cloudflare Turnstile) ──
+let humanOn = false, humanToken = '', humanPass = '', humanPassExp = 0, humanWidget = null;
+(async () => {
+  try {
+    const c = await (await fetch('/api/captcha', { cache: 'no-store' })).json();
+    if (!c.enabled || !c.sitekey) return;
+    humanOn = true; $('humanBox').style.display = 'block';
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+    s.onload = () => { humanWidget = turnstile.render('#humanBox', { sitekey: c.sitekey, callback: (tk) => { humanToken = tk; }, 'expired-callback': () => { humanToken = ''; }, 'error-callback': () => { humanToken = ''; } }); };
+    document.head.appendChild(s);
+  } catch (_) {}
+})();
+// returns a valid pass ('' when the check is off) or null when the visitor still has to solve it
+async function getPass(){
+  if (!humanOn) return '';
+  if (humanPass && Date.now() < humanPassExp - 15000) return humanPass;
+  if (!humanToken) return null;
+  const tk = humanToken; humanToken = '';
+  try {
+    const r = await fetch('/api/verify', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ token: tk }), signal: AbortSignal.timeout(15000) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.pass) { humanPass = d.pass; humanPassExp = Date.now() + 9 * 60000; return humanPass; }
+  } catch (_) {}
+  try { turnstile.reset(humanWidget); } catch (_) {}
+  return null;
+}
+
 
 function fmtUp(s){
   if (s == null || isNaN(s)) return '--';
@@ -543,13 +574,13 @@ function candidates(){
   return [first, ...rest];
 }
 
-async function attempt(server, number, my, maxPolls){
+async function attempt(server, number, my, maxPolls, pass){
   const api = apiOf(server);
   try {
-    const r = await fetch(api + '/api/webpair/start', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ number }), signal: AbortSignal.timeout(15000) });
+    const r = await fetch(api + '/api/webpair/start', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ number, pass }), signal: AbortSignal.timeout(15000) });
     const d = await r.json().catch(() => ({}));
     if (my !== runId) return { cancel: true };
-    if (!r.ok) return { fail: true, err: d.error };
+    if (!r.ok) return d.captcha ? { fail: true, captcha: true } : { fail: true, err: d.error };
     d.status === 'recovering' ? setResult('recT','recB') : setResult('accT','accB');
     let netErrs = 0;
     for (let n = 1; n <= maxPolls; n++) {
@@ -576,6 +607,8 @@ $('pairForm').addEventListener('submit', async (e) => {
   const number = normDigits($('number').value).replace(/\D/g, '');
   if (!/^\d{7,15}$/.test(number)) { setResult('badNumT','badNumB'); return; }
   if (!usable(selectedId)) { setResult('pickT','pickB'); return; }
+  const pass = await getPass();
+  if (pass === null) { setResult('humanT','humanB'); try { if (humanWidget !== null) turnstile.reset(humanWidget); } catch (_) {} return; }
   const my = ++runId, list = candidates();
   busy = true; $('go').disabled = true; $('go').textContent = t('busy');
   let last = {};
@@ -583,8 +616,9 @@ $('pairForm').addEventListener('submit', async (e) => {
     const sv = list[i];
     if (i === 0) setResult('prepT','prepB',{ p:{ s: sv.name } });
     else setResult('failoverT','failoverB',{ p:{ a: list[i - 1].name, b: sv.name } });
-    const res = await attempt(sv, number, my, i < list.length - 1 ? 30 : 60);
+    const res = await attempt(sv, number, my, i < list.length - 1 ? 30 : 60, pass);
     if (res.cancel) return;
+    if (res.captcha) { humanPass = ''; try { turnstile.reset(humanWidget); } catch (_) {} setResult('humanT','humanB'); done('retry'); return; }
     if (res.code) {
       selectedId = sv.id;
       setResult('codeT','codeB',{ code: res.code }); startCountdown(); done('again'); loadStats(true); watchLinked(res.api, number); return;
@@ -629,6 +663,8 @@ $('cf').addEventListener('submit', async (e) => {
   if (msg.length < 5) { say('cShort', 'err'); return; }
   if (full && !/^\d{7,15}$/.test(full)) { say('cNumBad', 'err'); return; }
   if (Date.now() - (+ls.get('pm_last') || 0) < CONTACT_COOLDOWN_MS) { say('cWait', 'err'); return; }
+  const pass = await getPass();
+  if (pass === null) { say('humanB', 'err'); return; }          // solve the check on the main page first
   const btn = $('cf_go'); btn.disabled = true; say('cSending');
   ls.set('pm_cc', cc);
 
@@ -639,7 +675,7 @@ $('cf').addEventListener('submit', async (e) => {
   for (const sv of order) {
     try {
       const r = await fetch(sv.url.replace(/\/$/, '') + '/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, number: full, message: msg }), signal: AbortSignal.timeout(15000) });
+        body: JSON.stringify({ name, number: full, message: msg, pass }), signal: AbortSignal.timeout(15000) });
       status = r.status;
       if (r.ok) { ok = true; break; }
       if (r.status === 429) break;                                                // spam guard: stop here
