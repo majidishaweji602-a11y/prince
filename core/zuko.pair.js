@@ -8,6 +8,8 @@ import { zukoStartSock, zukoIsRegistered, zukoDropSession } from './zuko.sock.js
 import { zukoListNumbers } from './zuko.auth.js'
 import { zukoGet, zukoSet } from '../lib/zuko.store.js'
 import { zukoLog } from '../lib/zuko.utils.js'
+import { zukoWebhookRoute } from '../lib/zuko.webhook.js'
+import { zukoHumanEnabled, zukoHumanSitekey, zukoCheckPass, zukoExchangeToken } from '../lib/zuko.human.js'
 
 const lastByIp = new Map()
 const VALID = /^\d{7,15}$/
@@ -41,6 +43,8 @@ export function zukoServe() {
     dirty = false
     try { zukoSet('webpair', 'views', views); zukoSet('webpair', 'pairs', pairs) } catch (e) { zukoLog.warn('counter save: ' + e.message) }
   }, 10000).unref()
+  app.set('trust proxy', 1)
+  zukoWebhookRoute(app)            // GitHub push → auto-deploy (needs the raw body, so before express.json)
   app.use(express.json({ limit: '8kb' }))
 
   // CORS: lets webpair.html on one server talk to the other servers' /api
@@ -59,6 +63,18 @@ export function zukoServe() {
     catch (e) { res.status(500).json({ error: 'stats unavailable' }) }
   })
 
+  // Human check (Cloudflare Turnstile)
+  app.get('/api/captcha', (_, res) => res.json({ enabled: zukoHumanEnabled(), sitekey: zukoHumanSitekey() }))
+  app.post('/api/verify', async (req, res) => {
+    const r = await zukoExchangeToken(req.body?.token, clientIp(req))
+    if (!r.ok) return res.status(r.status || 403).json({ error: r.error })
+    res.json({ ok: true, pass: r.pass })
+  })
+  const needHuman = (req, res, next) => {
+    if (zukoCheckPass(req.body?.pass)) return next()
+    res.status(403).json({ error: 'Please complete the human check first.', captcha: true })
+  }
+
   app.get('/', (_, res) => res.redirect('/webpair'))
   app.get('/webpair', (_, res) => { countView(); res.sendFile(path.join(zukoCfg.publicDir, 'webpair.html')) })
   app.get('/assets/logo.jpg', (_, res) => res.sendFile(zukoCfg.logo))
@@ -70,7 +86,7 @@ export function zukoServe() {
   }))
 
   // Support form: the message is sent by the bot straight to the owner's WhatsApp
-  app.post('/api/contact', async (req, res) => {
+  app.post('/api/contact', needHuman, async (req, res) => {
     const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n)
     const message = clean(req.body?.message, 500)
     const name = clean(req.body?.name, 40)
@@ -109,7 +125,7 @@ export function zukoServe() {
     }
   })
 
-  app.post('/api/webpair/start', async (req, res) => {
+  app.post('/api/webpair/start', needHuman, async (req, res) => {
     const number = String(req.body?.number || '').replace(/\D/g, '')
     if (!VALID.test(number)) return res.status(400).json({ error: 'Enter a valid phone number with country code.' })
 
