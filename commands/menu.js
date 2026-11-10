@@ -11,6 +11,10 @@ import { zukoUptime } from '../lib/zuko.utils.js'
 const BOT_NAME = '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸'
 const BOT_TAGLINE = 'Small Name. Unlimited Power.'
 
+// Read more: herufi zisizoonekana zinazofanya WhatsApp ikate ujumbe
+// Kama haifanyi kazi jaribu: '\u200B'.repeat(4001)
+const READ_MORE = String.fromCharCode(8206).repeat(4001)
+
 // ── realms: icon, title, command names ──────────────────────
 const REALMS = [
   { icon: '🧠', key: 'ai', title: 'AI REALM', cmds: ['ai', 'claude', 'gemini', 'aio'] },
@@ -89,6 +93,7 @@ function guessRealm(name, c) {
   if (/\b(AI|GPT|Gemini|Claude|chatbot)\b/.test(d)) return 'ai'
   return null
 }
+
 const realmKey = (v) => {
   const k = String(v || '').toLowerCase().trim()
   return REALMS.find((r) => r.key === k || r.title.toLowerCase() === k)?.key || null
@@ -105,7 +110,7 @@ function realm(icon, title, tags, tail = '') {
 export default {
   name: 'menu',
   aliases: ['help', 'commands'],
-  desc: 'Display the 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸I aura menu',
+  desc: 'Display the 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 aura menu',
 
   async run(zuko) {
     const prefix = zuko.prefix || '.'
@@ -116,14 +121,6 @@ export default {
     const total = all.size
 
     const tag = (name) => `✦ ${prefix}${name}${all.get(name)?.owner ? '👑' : ''}`
-
-    // sehemu za orodha ya kuchagua (single_select): kila realm = section, kila command = row
-    const row = (n) => ({
-      title: `${prefix}${n}`.slice(0, 24),
-      description: all.get(n)?.owner ? '👑 owner only' : String(all.get(n)?.desc || '').slice(0, 72),
-      id: `${prefix}${n}`
-    })
-    const sections = []
 
     // ── auto-placement: own `category` → hand-made lists → guess → EXTRAS ──
     const listedIn = new Map()
@@ -145,12 +142,8 @@ export default {
       })
       if (!names.length) continue
       blocks.push(realm(r.icon, r.title, names.map(tag), ` _${names.length}_`))
-      sections.push({ title: `${r.icon} ${r.title}`.slice(0, 24), rows: names.map(row) })
     }
-    if (extras.length) {
-      blocks.push(realm('✨', 'EXTRAS', extras.map(tag), ` _${extras.length}_`))
-      sections.push({ title: '✨ EXTRAS', rows: extras.map(row) })
-    }
+    if (extras.length) blocks.push(realm('✨', 'EXTRAS', extras.map(tag), ` _${extras.length}_`))
 
     const [emoji, hello] = greeting()
     const now = new Intl.DateTimeFormat('en-GB', {
@@ -160,7 +153,8 @@ export default {
     const owner = zuko.session?.number ?? 'Connected'
     const up = zukoUptime(process.uptime())
 
-    const text = [
+    // Juu (inaonekana kwanza) + READ_MORE + orodha kamili (inafunguka ukigusa)
+    const finalText = [
       SPARK,
       `   ${ZUKO_BRAND}`,
       `        ◈ *${zukoFont(BOT_NAME)}* ◈`,
@@ -177,6 +171,8 @@ export default {
       `│ ◈ ${zukoFont('Powers')}   ➜ *${total}*`,
       '╰─────────────⟡',
       '',
+      `📚 *${zukoFont('Command List')}*`,
+      READ_MORE,
       RULE,
       ...blocks.flatMap((b) => [b, '']),
       RULE,
@@ -187,46 +183,22 @@ export default {
       `   ${ZUKO_BRAND}`
     ].join('\n')
 
-    // ── .menu → ujumbe mfupi + batani 4; .menu all → orodha kamili ──
-    const showAll = String(zuko.args?.[0] || '').toLowerCase() === 'all'
-
-    const shortText = [
-      SPARK,
-      `   ${ZUKO_BRAND}`,
-      `        ◈ *${zukoFont(BOT_NAME)}* ◈`,
-      SPARK,
-      '',
-      `${emoji} *${zukoFont(hello)}* — ${zukoFont('your aura is loaded')} 🔮`,
-      '',
-      `╭─❖ 🔮 *${zukoFont('AURA STATUS')}* ❖`,
-      `│ ◈ ${zukoFont('Mode')}     ➜ *${mode}*`,
-      `│ ◈ ${zukoFont('Prefix')}   ➜ *${prefix}*`,
-      `│ ◈ ${zukoFont('Uptime')}   ➜ *${up}*`,
-      `│ ◈ ${zukoFont('Powers')}   ➜ *${total}*`,
-      '╰─────────────⟡',
-      '',
-      `👇 ${zukoFont('Chagua batani hapa chini')}`,
-      '',
-      `⚡ ${zukoFont(BOT_TAGLINE)}`
-    ].join('\n')
-
     // Namba ya owner kwa batani ya HELP (wa.me), au link maalum kupitia HELP_URL
     const ownerNum = String(zukoCfg.owners?.[0] || zuko.session?.number || '').replace(/\D/g, '')
     const helpUrl = process.env.HELP_URL || zukoCfg.helpUrl || (ownerNum ? `https://wa.me/${ownerNum}` : null)
 
+    // Buttons fupi na nadhifu: Channel, Help, Connect Bot
     const buttons = [
-      { text: `📜 MENU (${total})`, sections },
-      helpUrl ? { url: helpUrl, text: '🆘 HELP' } : { id: `${prefix}owner`, text: '🆘 HELP' },
-      { url: zukoCfg.channelUrl, text: '📢 CHANNEL' },
-      // CONNECT BOT → inaendesha .connect (maelezo + link ya pair)
-      { id: `${prefix}connect`, text: '🔗 CONNECT BOT' }
+      { url: zukoCfg.channelUrl, text: 'Channel' },
+      helpUrl ? { url: helpUrl, text: 'Help' } : { id: `${prefix}owner`, text: 'Help' },
+      { id: `${prefix}connect`, text: 'Connect Bot' }
     ]
 
     return zuko.buttons({
       header: { thumb: zukoCfg.menuThumb, title: BOT_NAME, subtitle: BOT_TAGLINE },
-      image: zukoCfg.menuImage,
-      text: showAll ? text : shortText,
+      image: zukoCfg.menuImage, // ondoa mstari huu kama Read more haionekani
+      text: finalText,
       buttons
     })
   }
-  }
+    }
