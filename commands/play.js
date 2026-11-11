@@ -1,5 +1,16 @@
 // ⟦ZUKO⟧ .play — YouTube audio as WhatsApp AUDIO (not document)
-import { ytSearch, resolveYoutube, downloadBuffer } from '../lib/ytMedia.js'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import {
+  ytSearch,
+  resolveYoutube,
+  downloadBuffer,
+  fetchViewsAndYear,
+  formatViews
+} from '../lib/ytMedia.js'
+import { requireFfmpeg, getFfmpegPath } from '../lib/ffmpegBin.js'
 
 function sniffAudioMime(buf, fallback = 'audio/mpeg') {
   if (!buf || buf.length < 12) return fallback
@@ -15,6 +26,60 @@ function sniffAudioMime(buf, fallback = 'audio/mpeg') {
     return 'audio/wav'
   }
   return fallback
+}
+
+function runFfmpeg(args, timeoutMs = 90000) {
+  const bin = requireFfmpeg()
+  return new Promise((resolve, reject) => {
+    const p = spawn(bin, ['-y', '-hide_banner', '-loglevel', 'error', ...args], {
+      stdio: ['ignore', 'ignore', 'pipe']
+    })
+    let err = ''
+    const t = setTimeout(() => {
+      try {
+        p.kill('SIGKILL')
+      } catch {}
+      reject(new Error('ffmpeg timeout'))
+    }, timeoutMs)
+    p.stderr.on('data', (d) => {
+      err += d.toString()
+    })
+    p.on('error', (e) => {
+      clearTimeout(t)
+      reject(
+        e.code === 'ENOENT'
+          ? new Error('ffmpeg binary missing — run: npm i ffmpeg-static@5.3.0')
+          : e
+      )
+    })
+    p.on('close', (code) => {
+      clearTimeout(t)
+      if (code === 0) resolve()
+      else reject(new Error(err.trim() || `ffmpeg exit ${code}`))
+    })
+  })
+}
+
+/**
+ * Re-encode whatever bytes the downloader API gave us into a clean,
+ * guaranteed-playable MP3. This is what fixes "inadownload lakini
+ * haipla": third-party APIs sometimes hand back audio with broken or
+ * missing headers that WhatsApp's player silently refuses to play.
+ * Re-encoding through ffmpeg always produces a valid file.
+ */
+async function toCleanMp3(buf) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zuko-play-'))
+  const inFile = path.join(dir, 'in')
+  const outFile = path.join(dir, 'out.mp3')
+  fs.writeFileSync(inFile, buf)
+  try {
+    await runFfmpeg(['-i', inFile, '-vn', '-acodec', 'libmp3lame', '-q:a', '2', outFile])
+    return fs.readFileSync(outFile)
+  } finally {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true })
+    } catch {}
+  }
 }
 
 export default {
@@ -33,12 +98,40 @@ export default {
       await zuko.reply(`⏳ *Downloading audio…*\n📌 ${item.title}`)
 
       const media = await resolveYoutube('audio', item.url)
-      const buf = await downloadBuffer(media.url, 25 * 1024 * 1024)
+      let buf = await downloadBuffer(media.url, 25 * 1024 * 1024)
       const title = media.title || item.title
-      const mime =
-        media.mimetype && /^audio\//i.test(media.mimetype)
-          ? media.mimetype
-          : sniffAudioMime(buf, 'audio/mpeg')
+
+      // Always re-encode so WhatsApp gets a clean, playable file —
+      // falls back to the raw buffer only if ffmpeg isn't installed.
+      let mime
+      if (getFfmpegPath()) {
+        try {
+          buf = await toCleanMp3(buf)
+          mime = 'audio/mpeg'
+        } catch (ffErr) {
+          console.error('[play] ffmpeg re-encode failed, sending raw buffer:', ffErr.message)
+          mime =
+            media.mimetype && /^audio\//i.test(media.mimetype)
+              ? media.mimetype
+              : sniffAudioMime(buf, 'audio/mpeg')
+        }
+      } else {
+        mime =
+          media.mimetype && /^audio\//i.test(media.mimetype)
+            ? media.mimetype
+            : sniffAudioMime(buf, 'audio/mpeg')
+      }
+
+      // Views + release year — from the search result if present,
+      // otherwise fetched straight off the watch page as a fallback.
+      let { views, year } = item
+      if ((views == null || year == null) && item.id) {
+        const extra = await fetchViewsAndYear(item.id)
+        views = views ?? extra.views
+        year = year ?? extra.year
+      }
+      const viewsText = formatViews(views) ?? 'N/A'
+      const yearText = year ?? 'N/A'
 
       // Send as real audio bubble (not document, not PTT voice note)
       await zuko.sock.sendMessage(
@@ -61,7 +154,9 @@ export default {
         { quoted: zuko.msg }
       )
 
-      await zuko.reply(`🎵 *${title}*\n🔗 ${item.url}\n🏷️ ${media.source || 'ok'}`)
+      await zuko.reply(
+        `🎵 *${title}*\n👁️ Views: ${viewsText}\n📅 Year: ${yearText}\n🔗 ${item.url}\n🏷️ ${media.source || 'ok'}`
+      )
       await zuko.react('✅').catch(() => {})
     } catch (e) {
       console.error('[play]', e)
