@@ -105,16 +105,12 @@ export default {
       // falls back to the raw buffer only if ffmpeg isn't installed.
       let mime
       if (getFfmpegPath()) {
-        try {
-          buf = await toCleanMp3(buf)
-          mime = 'audio/mpeg'
-        } catch (ffErr) {
-          console.error('[play] ffmpeg re-encode failed, sending raw buffer:', ffErr.message)
-          mime =
-            media.mimetype && /^audio\//i.test(media.mimetype)
-              ? media.mimetype
-              : sniffAudioMime(buf, 'audio/mpeg')
-        }
+        // ffmpeg is installed, so it SHOULD be able to decode any real
+        // audio file. If it fails, the downloaded bytes are not valid
+        // audio (e.g. a tiny error page that slipped past the size
+        // check) — better to say so than to send a silent/broken file.
+        buf = await toCleanMp3(buf)
+        mime = 'audio/mpeg'
       } else {
         mime =
           media.mimetype && /^audio\//i.test(media.mimetype)
