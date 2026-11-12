@@ -51,8 +51,11 @@ export default {
     if (!q) return zuko.reply('Usage: `.play <song name or YouTube url>`')
 
     await zuko.react('🎵').catch(() => {})
+    const t0 = Date.now()
+    const sec = (a, b) => ((b - a) / 1000).toFixed(1) + 's'
     try {
       const hits = await ytSearch(q, 3)
+      const t1 = Date.now()
       if (!hits.length) return zuko.reply('No results found.')
 
       let result, item, lastErr
@@ -69,6 +72,7 @@ export default {
       }
       if (!result) throw lastErr || new Error('Download failed')
 
+      const t2 = Date.now()
       const { buf, title, mime, source } = result
       const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'mp3'
       const fileName = `${String(title).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60).trim() || 'audio'}.${ext}`
@@ -79,21 +83,14 @@ export default {
               audio: buf,
               mimetype: mime,
               ptt: false,
-              fileName,
-              contextInfo: {
-                externalAdReply: {
-                  title: String(title).slice(0, 80),
-                  body: source ? `via ${source}` : 'NEXUS-MD',
-                  mediaType: 1,
-                  thumbnailUrl: item.thumbnail || undefined,
-                  sourceUrl: item.url
-                }
-              }
+              fileName
             }
           : { document: buf, mimetype: mime, fileName }
 
       await zuko.sock.sendMessage(zuko.jid, payload, { quoted: zuko.msg })
-      await zuko.reply(`🎵 *${title}*\n🔗 ${item.url}\n🏷️ ${source || 'ok'}`)
+      const t3 = Date.now()
+      console.log(`[play] search ${sec(t0, t1)} | download ${sec(t1, t2)} (${source}) | send ${sec(t2, t3)} | total ${sec(t0, t3)}`)
+      await zuko.reply(`🎵 *${title}*\n🔗 ${item.url}\n🏷️ ${source || 'ok'}\n⏱ search ${sec(t0, t1)} • download ${sec(t1, t2)} • send ${sec(t2, t3)}`)
       await zuko.react('✅').catch(() => {})
     } catch (e) {
       console.error('[play]', e)
