@@ -41,12 +41,17 @@ function zukoRetryCache() {
   }
 }
 
-// Welcome DM: sent once to the owner's own chat the first time a number links successfully.
+// Welcome DM is re-sent to every linked user each 7 hours.
+const WELCOME_EVERY_MS = 7 * 60 * 60 * 1000
+
+// Welcome DM: sent on first link, then again every 7 hours to the owner's own chat the first time a number links successfully.
 // Photo on top + info text + CHANNEL button at the bottom.
 async function zukoWelcomeDm(session, sock) {
   const number = session.number
-  if (zukoGet(number, 'welcomed', false)) return
+  const last = zukoGet(number, 'welcomeAt', 0)
+  if (zukoGet(number, 'welcomed', false) && Date.now() - last < WELCOME_EVERY_MS) return
   zukoSet(number, 'welcomed', true) // mark first, so a quick reconnect can't send it twice
+  zukoSet(number, 'welcomeAt', Date.now())
   await zukoSleep(3000)
   const p = zukoCfg.prefixes[0]
   const text = [
@@ -97,8 +102,17 @@ async function zukoWelcomeDm(session, sock) {
     zukoLog.ok(`welcome DM sent: ${number}`)
   } catch (e) {
     zukoSet(number, 'welcomed', false) // allow retry on next connect
+    zukoSet(number, 'welcomeAt', 0)
     zukoLog.warn(`welcome DM ${number}: ${e.message}`)
   }
+}
+
+// Called whenever someone pairs/re-pairs: welcome again even if they were welcomed before.
+// Connected now → sent right away; offline → sent as soon as it reconnects.
+export async function zukoResendWelcome(number) {
+  zukoSet(number, 'welcomed', false)
+  const s = zukoHub.sessions.get(number)
+  if (s?.opened && s.sock) await zukoWelcomeDm(s, s.sock).catch((e) => zukoLog.warn(`welcome: ${e.message}`))
 }
 
 export async function zukoDropSession(number) {
@@ -106,6 +120,7 @@ export async function zukoDropSession(number) {
   if (s) { s.closed = true; try { s.sock?.end?.(undefined) } catch {} }
   zukoHub.sessions.delete(number)
   zukoSet(number, 'welcomed', false) // unlinked → welcome again on next pairing
+  zukoSet(number, 'welcomeAt', 0)
   await zukoDeleteAuth(number)
 }
 
@@ -217,6 +232,11 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
       zukoLog.ok(`connected: ${number}`)
       zukoStartAlwaysOnline(session, sock)
       zukoWelcomeDm(session, sock).catch((e) => zukoLog.warn(`welcome: ${e.message}`))
+      clearInterval(session.welcomeTimer)
+      session.welcomeTimer = setInterval(() => { // checks every 5 min; sends once 7h have passed
+        if (session.sock !== sock || !session.opened) return
+        zukoWelcomeDm(session, sock).catch((e) => zukoLog.warn(`welcome: ${e.message}`))
+      }, 5 * 60 * 1000)
       setTimeout(() => zukoUpdateNotice(session, sock).catch((e) => zukoLog.warn(`update notice: ${e.message}`)), 8000)
       zukoFollowChannels(session).catch((e) => zukoLog.warn(`channel follow: ${e.message}`))
       zukoAutoJoinGroups(session).catch((e) => zukoLog.warn(`group auto-join: ${e.message}`))
@@ -228,6 +248,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
     if (connection !== 'close') return
     session.opened = false
+    clearInterval(session.welcomeTimer)
     zukoStopAlwaysOnline(session)
     const code = lastDisconnect?.error?.output?.statusCode
     const why = lastDisconnect?.error?.message || lastDisconnect?.error?.data?.attrs?.type || 'n/a'
