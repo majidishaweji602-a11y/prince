@@ -46,16 +46,8 @@ function zukoRetryCache() {
 async function zukoWelcomeDm(session, sock) {
   const number = session.number
   if (zukoGet(number, 'welcomed', false)) return
-  if (session.welcoming) return // another open event is already handling it
-  session.welcoming = true
-  try {
-  // Right after pairing WhatsApp closes the socket once (restartRequired) and we reconnect.
-  // Wait for a socket that is still the live one and stays open, otherwise the message is lost.
-  await zukoSleep(6000)
-  if (session.sock !== sock || !session.opened || session.closed) {
-    zukoLog.info(`welcome DM ${number}: socket restarted, will send on the next connection`)
-    return // 'welcomed' is still false, so the next 'open' retries
-  }
+  zukoSet(number, 'welcomed', true) // mark first, so a quick reconnect can't send it twice
+  await zukoSleep(3000)
   const p = zukoCfg.prefixes[0]
   const text = [
     '┌──❀──┐',
@@ -81,43 +73,39 @@ async function zukoWelcomeDm(session, sock) {
     '➠ To apply new settings to the bot:',
     '   ⏳ *It takes 03 minutes.*',
     '',
+    '📢 You are joined to our channel & group automatically.',
+    '   Tap Channel / Group below if you are not in yet.',
+    '',
     '💖 *Thank you, 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 Team...* 💖'
   ].join('\n')
 
+
   try {
     const image = [zukoCfg.menuImage, zukoCfg.logo].find((f) => f && fs.existsSync(f))
-    const jid = `${number}@s.whatsapp.net`
-    let sent = false
-    try {
-      await zukoSendButtons(
-        { sock, jid },
-        {
-          text,
-          footer: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 • powered by ⓅⓇⒾⓃⒸⒺ',
-          image,
-          buttons: [{ url: zukoCfg.channelUrl, text: '📢 CHANNEL' }]
-        }
-      )
-      sent = true
-    } catch (e) {
-      zukoLog.warn(`welcome DM buttons ${number}: ${e.message} — trying plain text`)
-    }
-    if (!sent) {
-      // last resort: plain text so the user always gets the message
-      await sock.sendMessage(jid, { text: text + `\n\n📢 ${zukoCfg.channelUrl}` })
-    }
-    zukoSet(number, 'welcomed', true) // mark only AFTER it was really sent
+    await zukoSendButtons(
+      { sock, jid: `${number}@s.whatsapp.net` },
+      {
+        text,
+        footer: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 • powered by ⓅⓇⒾⓃⒸⒺ',
+        image,
+        buttons: [
+          { id: `${p}joinchannel`, text: 'Channel' },
+          { id: `${p}joingroup`, text: 'Group' }
+        ]
+      }
+    )
     zukoLog.ok(`welcome DM sent: ${number}`)
   } catch (e) {
-    zukoLog.warn(`welcome DM ${number}: ${e.message}`) // not marked, so next connect retries
+    zukoSet(number, 'welcomed', false) // allow retry on next connect
+    zukoLog.warn(`welcome DM ${number}: ${e.message}`)
   }
-  } finally { session.welcoming = false }
 }
 
 export async function zukoDropSession(number) {
   const s = zukoHub.sessions.get(number)
   if (s) { s.closed = true; try { s.sock?.end?.(undefined) } catch {} }
   zukoHub.sessions.delete(number)
+  zukoSet(number, 'welcomed', false) // unlinked → welcome again on next pairing
   await zukoDeleteAuth(number)
 }
 
@@ -212,6 +200,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   // Request after socket creation, retrying while WhatsApp finishes negotiating.
   if (wantCode && !state.creds.registered) {
+    zukoSet(number, 'welcomed', false) // fresh pairing → send welcome when it connects
     zukoRequestPairingCode(number, session, sock, state.creds).catch((e) => {
       zukoHub.pair.set(number, { status: 'error', error: e?.message || String(e), at: Date.now() })
     })
