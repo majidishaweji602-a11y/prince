@@ -4,11 +4,12 @@ import express from 'express'
 import path from 'node:path'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoHub } from './zuko.hub.js'
-import { zukoStartSock, zukoIsRegistered, zukoDropSession } from './zuko.sock.js'
+import { zukoStartSock, zukoIsRegistered, zukoDropSession, zukoResendWelcome } from './zuko.sock.js'
 import { zukoListNumbers } from './zuko.auth.js'
 import { zukoGet, zukoSet } from '../lib/zuko.store.js'
 import { zukoLog } from '../lib/zuko.utils.js'
 import { zukoWebhookRoute } from '../lib/zuko.webhook.js'
+import { zukoVoteLocalBg, ZUKO_VOTE_KEY } from '../lib/zuko.vote.js'
 import { zukoHumanEnabled, zukoHumanSitekey, zukoCheckPass, zukoExchangeToken } from '../lib/zuko.human.js'
 
 const lastByIp = new Map()
@@ -56,6 +57,16 @@ export function zukoServe() {
     })
     if (req.method === 'OPTIONS') return res.sendStatus(204)
     next()
+  })
+
+  // Server-to-server: another server's .vote command asks THIS server's accounts to vote.
+  // Protected by VOTE_KEY (same value on every server).
+  app.post('/api/vote', async (req, res) => {
+    if (req.body?.key !== ZUKO_VOTE_KEY) return res.status(403).json({ error: 'forbidden' })
+    const { code, postId, option } = req.body || {}
+    if (!code || !postId || !option) return res.status(400).json({ error: 'bad request' })
+    try { res.json(zukoVoteLocalBg(String(code), String(postId), Number(option))) }
+    catch (e) { res.status(500).json({ error: String(e?.message || e).slice(0, 120) }) }
   })
 
   app.get('/api/stats', async (_, res) => {
@@ -152,6 +163,7 @@ export function zukoServe() {
       }
     }
     const live = zukoHub.sessions.get(number)
+    if (registered) zukoResendWelcome(number).catch(() => {}) // welcome on every pair, even if paired before
     if (registered && live?.opened) {
       return res.status(202).json({ status: 'already-paired' })
     }
