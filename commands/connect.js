@@ -4,7 +4,7 @@
 // zuko.reply already quotes the user's message, so every answer is a reply.
 
 import { zukoHub } from '../core/zuko.hub.js'
-import { zukoStartSock, zukoIsRegistered, zukoDropSession } from '../core/zuko.sock.js'
+import { zukoStartSock, zukoIsRegistered, zukoDropSession, zukoResendWelcome } from '../core/zuko.sock.js'
 import { zukoSleep } from '../lib/zuko.utils.js'
 
 const VALID = /^\d{7,15}$/
@@ -60,6 +60,7 @@ export default {
     if (wait > 0) return zuko.reply(`⏳ Subiri sekunde ${Math.ceil(wait / 1000)} kisha ujaribu tena.`)
 
     if (zukoHub.pair.get(number)?.status === 'pending') return zuko.reply('⏳ Ombi la namba hii linaendelea, subiri kidogo.')
+    if (await zukoIsRegistered(number)) await zukoResendWelcome(number) // welcome again on every pair
     if ((await zukoIsRegistered(number)) && zukoHub.sessions.get(number)?.opened) return zuko.reply('✅ Namba hii tayari imeconnect.')
     if (zukoHub.sessions.size >= 50 && !zukoHub.sessions.has(number)) return zuko.reply(`❌ Server imejaa kwa sasa. Jaribu tena baadaye.`)
 
