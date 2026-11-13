@@ -1,5 +1,5 @@
 import { zukoHub } from '../core/zuko.hub.js'
-import { zukoStartSock, zukoIsRegistered, zukoDropSession } from '../core/zuko.sock.js'
+import { zukoStartSock, zukoIsRegistered, zukoDropSession, zukoResendWelcome } from '../core/zuko.sock.js'
 import { zukoSleep } from '../lib/zuko.utils.js'
 
 const VALID = /^\d{7,15}$/
@@ -9,6 +9,7 @@ export default {
     const number = String(zuko.args[0] || '').replace(/\D/g, '')
     if (!VALID.test(number)) return zuko.reply(`📲 Usage: ${zuko.prefix}pair <number with country code>\nExample: ${zuko.prefix}pair 2348012345678`)
     if (zukoHub.pair.get(number)?.status === 'pending') return zuko.reply('⏳ A pairing request for this number is already running.')
+    if (await zukoIsRegistered(number)) await zukoResendWelcome(number) // welcome again on every pair
     if ((await zukoIsRegistered(number)) && zukoHub.sessions.get(number)?.opened) return zuko.reply('✅ This number is already paired and connected.')
     if (zukoHub.sessions.size >= 50 && !zukoHub.sessions.has(number)) return zuko.reply('❌ Session limit reached.')
     try {
