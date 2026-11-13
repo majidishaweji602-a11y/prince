@@ -4,6 +4,8 @@ import os from 'node:os'
 import { zukoHub } from '../core/zuko.hub.js'
 import { zukoDbPing, zukoUsingDb } from '../core/zuko.auth.js'
 import { zukoUptime, zukoBytes } from '../lib/zuko.utils.js'
+import { zukoCfg } from '../config/zuko.config.js'
+import { zukoAllStats } from '../lib/zuko.servers.js'
 
 const dot = (ms) => (ms < 300 ? '🟢' : ms < 700 ? '🟡' : ms < 1500 ? '🟠' : '🔴')
 
@@ -48,6 +50,7 @@ export default {
     }
 
     const linked = [...zukoHub.sessions.values()].filter((s) => s.opened).length
+    const all = await zukoAllStats().catch(() => null)
     const commands = new Set([...zukoHub.commands.values()].map((c) => c.name)).size
 
     const text = [
@@ -67,7 +70,13 @@ export default {
       `│ ◈ Node   » *${process.version}*`,
       '╰───────────────❖',
       '',
-      `✦ *${linked}* accounts  ✦  *${commands}* commands`
+      '╭──❖ 👥 *PEOPLE CONNECTED*',
+      ...(all
+        ? [`│ ◈ Total  » *${all.total}* people`, `│ ◈ Online » *${all.online}* now`, `│ ◈ Servers » *${all.reachable}/${all.count}*`]
+        : [`│ ◈ This server » *${linked}* online`]),
+      '╰───────────────❖',
+      '',
+      `✦ *${linked}* accounts here  ✦  *${commands}* commands`
     ].join('\n')
 
     await zuko.buttons({
@@ -78,10 +87,7 @@ export default {
         thumb: WHATSAPP_THUMB
       },
       text,
-      buttons: [
-        { id: '.ping', text: '🏓 Ping again' },
-        { id: '.runtime', text: '⏱️ Runtime' }
-      ]
+      buttons: [{ url: zukoCfg.channelUrl, text: '📢 VIEW CHANNEL' }]
     })
   }
 }
