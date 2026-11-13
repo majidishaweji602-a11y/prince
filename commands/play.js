@@ -5,8 +5,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import {
   ytSearch,
-  resolveYoutube,
-  downloadBuffer,
+  fetchYoutubeAudio,
   fetchViewsAndYear,
   formatViews
 } from '../lib/ytMedia.js'
@@ -97,8 +96,11 @@ export default {
       const item = hits[0]
       await zuko.reply(`⏳ *Downloading audio…*\n📌 ${item.title}`)
 
-      const media = await resolveYoutube('audio', item.url)
-      let buf = await downloadBuffer(media.url, 25 * 1024 * 1024)
+      // Tries each provider fully (resolve a link, then actually fetch
+      // it) and falls through to the next one if the link turns out to
+      // be dead/expired by download time — see fetchYoutubeAudio() for why.
+      const { buf: downloaded, media } = await fetchYoutubeAudio(item.url, 25 * 1024 * 1024)
+      let buf = downloaded
       const title = media.title || item.title
 
       // Always re-encode so WhatsApp gets a clean, playable file —
