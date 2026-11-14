@@ -61,10 +61,7 @@ function runFfmpeg(args, timeoutMs = 90000) {
 
 /**
  * Re-encode whatever bytes the downloader API gave us into a clean,
- * guaranteed-playable MP3. This is what fixes "inadownload lakini
- * haipla": third-party APIs sometimes hand back audio with broken or
- * missing headers that WhatsApp's player silently refuses to play.
- * Re-encoding through ffmpeg always produces a valid file.
+ * guaranteed-playable MP3 (fixes "inadownload lakini haipla").
  */
 async function toCleanMp3(buf) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zuko-play-'))
@@ -96,10 +93,8 @@ export default {
       const item = hits[0]
       await zuko.reply(`⏳ *Downloading audio…*\n📌 ${item.title}`)
 
-      // Tries each provider fully (resolve a link, then actually fetch
-      // it) and falls through to the next one if the link turns out to
-      // be dead/expired by download time — see fetchYoutubeAudio() for why.
-      const { buf: downloaded, media } = await fetchYoutubeAudio(item.url, 25 * 1024 * 1024)
+      // OmegaTech yt-mp3 needs a "query" — we pass the video title.
+      const { buf: downloaded, media } = await fetchYoutubeAudio(item.url, 25 * 1024 * 1024, item.title)
       let buf = downloaded
       const title = media.title || item.title
 
@@ -107,10 +102,6 @@ export default {
       // falls back to the raw buffer only if ffmpeg isn't installed.
       let mime
       if (getFfmpegPath()) {
-        // ffmpeg is installed, so it SHOULD be able to decode any real
-        // audio file. If it fails, the downloaded bytes are not valid
-        // audio (e.g. a tiny error page that slipped past the size
-        // check) — better to say so than to send a silent/broken file.
         buf = await toCleanMp3(buf)
         mime = 'audio/mpeg'
       } else {
@@ -142,7 +133,7 @@ export default {
           contextInfo: {
             externalAdReply: {
               title: String(title).slice(0, 80),
-              body: media.source ? `via ${media.source}` : 'NEXUS-MD',
+              body: media.source ? `via ${media.source}` : 'PRINCE MINI',
               mediaType: 1,
               thumbnailUrl: item.thumbnail || undefined,
               sourceUrl: item.url
@@ -162,4 +153,4 @@ export default {
       await zuko.react('❌').catch(() => {})
     }
   }
-}
+        }
