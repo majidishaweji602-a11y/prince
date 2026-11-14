@@ -1,10 +1,12 @@
 // ⟦ZUKO⟧ .apitest — check which external services this host can reach (owner only)
 import { zukoChatAsk, zukoChatLastErrors } from '../lib/zuko.chatbot.js'
-import { ytdlpVersion } from '../lib/ytdlp.js'
+import { sources } from '../lib/ytMedia.js'
 
 const targets = [
-  ['YouTube', 'https://www.youtube.com/'],
-  ['yt-dlp releases (github)', 'https://github.com/yt-dlp/yt-dlp/releases/latest'],
+  ['YouTube search', 'https://www.youtube.com/results?search_query=test'],
+  ['Omnify (play)', `${sources.OMNIFY_BASE}/`],
+  ['BK9 (play)', `${sources.BK9_BASE}/`],
+  ['siputzx (play)', 'https://api.siputzx.my.id/'],
   ['Pollinations (chatbot)', 'https://text.pollinations.ai/openai'],
   ['Omegatech (chatbot)', 'https://api.omegatech.app/'],
   ['Catbox (tourl)', 'https://catbox.moe/'],
@@ -30,16 +32,6 @@ export default {
         }
       })
     )
-
-    // yt-dlp binary: downloads it on first use, then prints its version
-    let ytdlp
-    const t0 = Date.now()
-    try {
-      ytdlp = `✅ yt-dlp ${await ytdlpVersion()} (${Date.now() - t0}ms)`
-    } catch (e) {
-      ytdlp = `❌ yt-dlp — ${String(e?.message || e).slice(0, 200)}`
-    }
-
     let chat = '✅ works'
     try {
       await zukoChatAsk(`apitest:${z.jid}`, 'Say OK', 'English')
@@ -47,9 +39,7 @@ export default {
       chat = `❌ ${zukoChatLastErrors.join(' | ') || 'failed'}`
     }
     const key = process.env.CHATBOT_API_KEY ? '✅ set' : '❌ not set'
-    await z.reply(
-      `🔎 *API TEST*\n\n${lines.join('\n')}\n\n🎵 Play engine: ${ytdlp}\n\n🤖 Chatbot answer: ${chat}\n🔑 CHATBOT_API_KEY: ${key}`
-    )
+    await z.reply(`🔎 *API TEST*\n\n${lines.join('\n')}\n\n🤖 Chatbot answer: ${chat}\n🔑 CHATBOT_API_KEY: ${key}`)
     await z.react('✅').catch(() => {})
   }
-}
+  }
