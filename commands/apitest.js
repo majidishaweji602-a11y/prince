@@ -4,7 +4,7 @@ import { sources } from '../lib/ytMedia.js'
 
 const targets = [
   ['YouTube search', 'https://www.youtube.com/results?search_query=test'],
-  ['OmegaTech (play)', `${sources.OMEGA_BASE}/api/Search/yt-mp3`],
+  ['OmegaTech (play)', sources.API_ENDPOINT],
   ['Pollinations (chatbot)', 'https://text.pollinations.ai/openai'],
   ['Omegatech (chatbot)', 'https://api.omegatech.app/'],
   ['Catbox (tourl)', 'https://catbox.moe/'],
@@ -40,4 +40,4 @@ export default {
     await z.reply(`🔎 *API TEST*\n\n${lines.join('\n')}\n\n🤖 Chatbot answer: ${chat}\n🔑 CHATBOT_API_KEY: ${key}`)
     await z.react('✅').catch(() => {})
   }
-}
+                  }
