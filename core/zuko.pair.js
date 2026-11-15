@@ -89,6 +89,7 @@ export function zukoServe() {
   app.get('/', (_, res) => res.redirect('/webpair'))
   app.get('/webpair', (_, res) => { countView(); res.sendFile(path.join(zukoCfg.publicDir, 'webpair.html')) })
   app.get('/assets/logo.jpg', (_, res) => res.sendFile(zukoCfg.logo))
+  app.get('/assets/logo-small.jpg', (_, res) => { res.set('Cache-Control', 'public, max-age=604800'); res.sendFile(path.join(path.dirname(zukoCfg.logo), 'logo-small.jpg')) })
   app.get('/health', (_, res) => res.json({
     status: 'ok',
     bot: zukoCfg.botName,
