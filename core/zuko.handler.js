@@ -1,6 +1,6 @@
 // ⟦ZUKO⟧ message router — text, button taps, list taps → command
 import { zukoCfg } from '../config/zuko.config.js'
-import { zukoHub } from './zuko.hub.js'
+import { zukoHub, zukoRecordCmdError } from './zuko.hub.js'
 import { zukoReactChannel } from './zuko.newsletter.js'
 import { zukoSendButtons } from './zuko.buttons.js'
 import { zukoNumber, zukoLog } from '../lib/zuko.utils.js'
@@ -139,6 +139,7 @@ export async function zukoHandle(session, upsert) {
 
   for (const msg of upsert.messages || []) {
     let cmdRunning = false
+    let runningCmd = null
     try {
       if (!msg?.message || !msg.key) continue
       const jid = msg.key.remoteJid
@@ -444,9 +445,11 @@ export async function zukoHandle(session, upsert) {
         try { const g = await zukoGroup({ ...zuko, isAdmin: undefined }); zuko.groupMeta = g.meta; zuko.isAdmin = g.senderAdmin } catch {}
       }
       cmdRunning = true
+      runningCmd = cmd
       await cmd.run(zuko)
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
+      if (cmdRunning && runningCmd) { try { zukoRecordCmdError(runningCmd, e) } catch {} } // .scan shows these
       if (cmdRunning) {
         const text = /forbidden|not-authorized|403|admin/i.test(message) ? '🤖 I need to be a group admin to do that.' : `❌ Something went wrong: ${message.slice(0, 120)}`
         try { await sock.sendMessage(msg.key.remoteJid, { text }, { quoted: msg }) } catch {}
