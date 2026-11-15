@@ -1,11 +1,12 @@
-// ⟦ZUKO⟧ .movie — pakua filamu za bure/public-domain (Internet Archive) + trela ya filamu yoyote (YouTube)
-//   .movie <jina>           → tafuta filamu ya bure kwenye archive.org na uitume
-//   .movie trailer <jina>   → tuma trela ya filamu yoyote
+// ⟦ZUKO⟧ .movie — download free/public-domain movies (Internet Archive, Wikimedia Commons) + trailers of any movie (YouTube)
+//   .movie <name>           → find a free movie and send it
+//   .movie trailer <name>   → send the trailer of any movie
 import axios from 'axios'
+import { downloadToDisk, BIG_MAX } from '../lib/bigfile.js'
 import { ytSearch, fetchVideo, ensurePlayableMp4 } from '../lib/video.js'
 
 const IA = 'https://archive.org'
-const MAX_BYTES = Number(process.env.MOVIE_MAX_MB || 90) * 1024 * 1024 // kikomo cha WhatsApp/RAM
+const MAX_BYTES = Number(process.env.MOVIE_MAX_MB || 0) * 1024 * 1024 || BIG_MAX // downloaded to disk, not RAM
 const UA = { 'User-Agent': 'Mozilla/5.0 (PRINCE-MINI movie command)' }
 
 const safeName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60).trim() || 'movie'
@@ -26,13 +27,13 @@ async function pickFile(id) {
   const files = (data?.files || [])
     .filter((f) => /\.mp4$/i.test(f.name) && Number(f.size) > 0)
     .sort((a, b) => Number(b.size) - Number(a.size))
-  // mp4 kubwa zaidi ambayo bado inatoshea kikomo; la sivyo ndogo zaidi
+  // largest mp4 that still fits the size limit
   const fit = files.find((f) => Number(f.size) <= MAX_BYTES)
   return { fit, smallest: files[files.length - 1], page: `${IA}/details/${id}` }
 }
 
 
-// Chanzo cha pili: Wikimedia Commons (filamu za public domain / leseni huru, ndiyo msingi wa WikiFlix)
+// Second source: Wikimedia Commons (public-domain / freely licensed films, the base of WikiFlix)
 async function sendFromCommons(zuko, q) {
   const { data } = await axios.get('https://commons.wikimedia.org/w/api.php', {
     params: {
@@ -49,25 +50,29 @@ async function sendFromCommons(zuko, q) {
 
   const top = hits[0]
   if (top.size > MAX_BYTES) {
-    await zuko.reply(`📦 *${top.title}* ni kubwa mno kutumwa WhatsApp (${mb(top.size)}).\n🔗 ${top.descriptionurl || top.url}`)
+    await zuko.reply(`📦 *${top.title}* is too large to send on WhatsApp (${mb(top.size)}).\n🔗 ${top.descriptionurl || top.url}`)
     return true
   }
-  await zuko.reply(`⏳ *Napakua (Wikimedia):* ${top.title}\n📦 ${mb(top.size)}`)
-  const res = await axios.get(top.url, { responseType: 'arraybuffer', headers: UA, timeout: 10 * 60 * 1000, maxContentLength: MAX_BYTES + 1024 * 1024 })
+  await zuko.reply(`⏳ *Downloading (Wikimedia):* ${top.title}\n📦 ${mb(top.size)}`)
   const ext = String(top.mime || '').includes('webm') ? 'webm' : String(top.mime || '').includes('ogg') ? 'ogv' : 'mp4'
-  await zuko.sock.sendMessage(
-    zuko.jid,
-    { document: Buffer.from(res.data), mimetype: top.mime || 'video/webm', fileName: `${safeName(top.title)}.${ext}`, caption: `🎬 *${top.title}*\n🔗 ${top.descriptionurl || ''}\n_𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸_` },
-    { quoted: zuko.msg }
-  )
+  const dl = await downloadToDisk(top.url, { headers: UA, maxBytes: MAX_BYTES })
+  try {
+    await zuko.sock.sendMessage(
+      zuko.jid,
+      { document: { url: dl.file }, mimetype: top.mime || 'video/webm', fileName: `${safeName(top.title)}.${ext}`, caption: `🎬 *${top.title}*\n🔗 ${top.descriptionurl || ''}\n_𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸_` },
+      { quoted: zuko.msg }
+    )
+  } finally {
+    await dl.cleanup()
+  }
   return true
 }
 
 async function sendTrailer(zuko, name) {
   const hits = await ytSearch(`${name} official trailer`, 3)
-  if (!hits.length) return zuko.reply('Hakuna trela iliyopatikana.')
+  if (!hits.length) return zuko.reply('No trailer found.')
   const item = hits[0]
-  await zuko.reply(`⏳ *Napakua trela…*\n📌 ${item.title}`)
+  await zuko.reply(`⏳ *Downloading trailer…*\n📌 ${item.title}`)
   const media = await fetchVideo(item.url)
   let buf = media.buf
   try { buf = await ensurePlayableMp4(media.buf) } catch {}
@@ -80,13 +85,13 @@ async function sendTrailer(zuko, name) {
 
 export default {
   name: 'movie',
-  aliases: ['film', 'sinema', 'trailer'],
+  aliases: ['film', 'films', 'trailer'],
   desc: 'Download free movies / trailers',
   async run(zuko) {
     let q = zuko.text.trim()
     if (!q) {
       return zuko.reply(
-        '🎬 *Matumizi*\n`.movie <jina la filamu>` — filamu ya bure (public domain)\n`.movie trailer <jina>` — trela ya filamu yoyote\n\nMfano: `.movie nosferatu`'
+        '🎬 *Usage*\n`.movie <movie name>` — free movie (public domain)\n`.movie trailer <name>` — trailer of any movie\n\nExample: `.movie nosferatu`'
       )
     }
 
@@ -102,10 +107,10 @@ export default {
 
       const docs = await searchArchive(q)
       if (!docs.length) {
-        // hakuna archive.org → jaribu Wikimedia Commons
+        // nothing on archive.org → try Wikimedia Commons
         const found = await sendFromCommons(zuko, q).catch((e) => { console.warn('[movie] commons:', e.message); return false })
         if (found) return zuko.react('✅').catch(() => {})
-        await zuko.reply(`😕 Sikupata filamu ya bure inayoitwa *${q}*.\nJaribu trela: \`.movie trailer ${q}\``)
+        await zuko.reply(`😕 I couldn't find a free movie called *${q}*.\nTry the trailer: \`.movie trailer ${q}\``)
         return zuko.react('❌').catch(() => {})
       }
 
@@ -115,31 +120,29 @@ export default {
 
       if (!fit) {
         const size = smallest ? ` (${mb(Number(smallest.size))})` : ''
-        await zuko.reply(`📦 *${title}* ni kubwa mno kutumwa WhatsApp${size}.\n🔗 Ipakue hapa: ${page}`)
+        await zuko.reply(`📦 *${title}* is too large to send on WhatsApp${size}.\n🔗 Download it here: ${page}`)
         return zuko.react('✅').catch(() => {})
       }
 
-      await zuko.reply(`⏳ *Napakua:* ${title}\n📦 ${mb(Number(fit.size))}\nSubiri kidogo…`)
-      const res = await axios.get(`${IA}/download/${top.identifier}/${encodeURIComponent(fit.name)}`, {
-        responseType: 'arraybuffer',
-        headers: UA,
-        timeout: 10 * 60 * 1000,
-        maxContentLength: MAX_BYTES + 1024 * 1024
-      })
-
-      await zuko.sock.sendMessage(
-        zuko.jid,
-        {
-          document: Buffer.from(res.data),
-          mimetype: 'video/mp4',
-          fileName: `${safeName(title)}.mp4`,
-          caption: `🎬 *${title}*\n🔗 ${page}\n_𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸_`
-        },
-        { quoted: zuko.msg }
-      )
+      await zuko.reply(`⏳ *Downloading:* ${title}\n📦 ${mb(Number(fit.size))}\nPlease wait…`)
+      const dl = await downloadToDisk(`${IA}/download/${top.identifier}/${encodeURIComponent(fit.name)}`, { headers: UA, maxBytes: MAX_BYTES })
+      try {
+        await zuko.sock.sendMessage(
+          zuko.jid,
+          {
+            document: { url: dl.file },
+            mimetype: 'video/mp4',
+            fileName: `${safeName(title)}.mp4`,
+            caption: `🎬 *${title}*\n🔗 ${page}\n_𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸_`
+          },
+          { quoted: zuko.msg }
+        )
+      } finally {
+        await dl.cleanup()
+      }
 
       if (docs.length > 1) {
-        await zuko.reply('🔎 *Matokeo mengine:*\n' + docs.slice(1).map((d) => `• ${d.title}${d.year ? ` (${d.year})` : ''}`).join('\n'))
+        await zuko.reply('🔎 *Other results:*\n' + docs.slice(1).map((d) => `• ${d.title}${d.year ? ` (${d.year})` : ''}`).join('\n'))
       }
       await zuko.react('✅').catch(() => {})
     } catch (e) {
