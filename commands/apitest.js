@@ -4,9 +4,8 @@ import { sources } from '../lib/ytMedia.js'
 
 const targets = [
   ['YouTube search', 'https://www.youtube.com/results?search_query=test'],
-  ['Omnify (play)', `${sources.OMNIFY_BASE}/`],
-  ['BK9 (play)', `${sources.BK9_BASE}/`],
-  ['siputzx (play)', 'https://api.siputzx.my.id/'],
+  ['FAA (play)', `${sources.FAA_BASE}/`],
+  ['NexaDev (play)', `${sources.NEXADEV_BASE}/`],
   ['Pollinations (chatbot)', 'https://text.pollinations.ai/openai'],
   ['Omegatech (chatbot)', 'https://api.omegatech.app/'],
   ['Catbox (tourl)', 'https://catbox.moe/'],
@@ -42,4 +41,4 @@ export default {
     await z.reply(`🔎 *API TEST*\n\n${lines.join('\n')}\n\n🤖 Chatbot answer: ${chat}\n🔑 CHATBOT_API_KEY: ${key}`)
     await z.react('✅').catch(() => {})
   }
-  }
+      }
