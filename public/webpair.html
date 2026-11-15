@@ -3,7 +3,7 @@
 <meta name="description" content="WhatsApp multi-device pairing — get your pair code in seconds.">
 <meta property="og:type" content="website"><meta property="og:title" content="PRINCE MINI · Web Pair">
 <meta property="og:description" content="Link your WhatsApp and get your bot online in seconds.">
-<meta property="og:image" content="https://princemin.vercel.app/assets/logo.jpg">
+<meta property="og:image" content="https://princemin.vercel.app/media/logo.jpg">
 <meta name="twitter:card" content="summary"><title>PRINCE MINI · Web Pair</title>
 <style>
 :root{--a:#22c55e;--on:#04170b;--btn:var(--a);--bad:#ff7a8a;--warn:#ffcf6b}
@@ -175,7 +175,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 <div class="cols">
 <div class="colA">
 <section class="hero">
-  <div class="ring"><img id="logo" src="/assets/logo-small.jpg" alt="PRINCE MINI" width="150" height="150" decoding="async"></div>
+  <div class="ring"><img id="logo" src="/media/logo.jpg" alt="PRINCE MINI" width="150" height="150" decoding="async"></div>
   <h1>PRINCE MINI</h1>
   <p class="tag" data-i="tagline">WhatsApp multi-device pairing</p>
   <div class="ready wait" id="ready"><i></i><span id="readyTxt">Checking servers…</span></div>
@@ -250,7 +250,6 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
     <p data-i="cNote">Write your problem here. It goes straight to the owner.</p>
     <input id="cf_name" maxlength="40" data-ph="cName" placeholder="Your name (optional)">
     <div class="ccrow">
-      <select id="cf_cc" aria-label="Country code"></select>
       <input id="cf_num" inputmode="numeric" maxlength="15" data-ph="cNum" placeholder="WhatsApp number">
     </div>
     <textarea id="cf_msg" maxlength="500" required data-ph="cMsg" placeholder="Your problem…"></textarea>
@@ -314,7 +313,7 @@ const T = {
   failT:'Pairing failed',failB:'All available servers failed to generate a code. Please try again shortly.',
   waitT:'Still waiting',waitB:'No code arrived yet. Try again shortly.',errT:'Could not start pairing',
   copy:'Copy',copied:'Copied ✓',exp:'Expires in {s}s',expired:'Code expired — request a new one',
-  cTitle:'Message the owner',cNote:'Write your problem here. It goes straight to the owner on WhatsApp.',cName:'Your name (optional)',cNum:'Your WhatsApp number (so I can reply)',cMsg:'Your problem…',
+  cTitle:'Message the owner',cNote:'Write your problem here. It goes straight to the owner on WhatsApp.',cName:'Your name (optional)',cNum:'Your WhatsApp number with country code (255xxxxxxxxx)',cMsg:'Your problem…',
   cSend:'Send',cCancel:'Close',cSending:'Sending…',cSent:'Sent ✓ The owner will receive your message on WhatsApp.',cFail:'Could not send. Try again or use Telegram.',cWait:'Please wait a minute before sending another message.',cShort:'Write at least 5 characters.',cNumBad:'Enter a valid number (7–15 digits).'},
  sw:{onlineNow:'Online sasa',custLine:'Watu {a} wameunganisha · {b} online sasa',accent:'Rangi',language:'Lugha',mode:'Mandhari',tagline:'Kuunganisha WhatsApp (multi-device)',ready:'Server Iko Tayari',checking:'Inakagua server…',none:'Hakuna server inayopatikana',
   vgTitle:'Mwongozo wa picha',g1:'Fungua WhatsApp → gusa ⋮ → Vifaa vilivyounganishwa',g2:'Gusa “Unganisha kifaa”',g3:'Chagua “Unganisha kwa namba ya simu”',g4:'Andika code ya herufi 8 kutoka ukurasa huu',selectServer:'Chagua server',active:'Active',limit:'Kikomo',filled:'{p}% imejaa',uptime:'Uptime',howTitle:'Jinsi ya kuunganisha kifaa',
@@ -342,7 +341,7 @@ const T = {
   failT:'Pairing imeshindwa',failB:'Server zote zilizopo zimeshindwa kutengeneza code. Jaribu tena baadaye kidogo.',
   waitT:'Bado inasubiri',waitB:'Code haijafika bado. Jaribu tena baadaye kidogo.',errT:'Imeshindwa kuanza pairing',
   copy:'Nakili',copied:'Imenakiliwa ✓',exp:'Inaisha baada ya {s}s',expired:'Code imeisha muda — omba nyingine',
-  cTitle:'Mwandikie mmiliki',cNote:'Andika shida yako hapa. Inamfikia mmiliki moja kwa moja kwenye WhatsApp.',cName:'Jina lako (si lazima)',cNum:'Namba yako ya WhatsApp (ili nikujibu)',cMsg:'Shida yako…',
+  cTitle:'Mwandikie mmiliki',cNote:'Andika shida yako hapa. Inamfikia mmiliki moja kwa moja kwenye WhatsApp.',cName:'Jina lako (si lazima)',cNum:'Namba yako ya WhatsApp pamoja na country code (255xxxxxxxxx)',cMsg:'Shida yako…',
   cSend:'Tuma',cCancel:'Funga',cSending:'Inatuma…',cSent:'Imetumwa ✓ Ujumbe umefika kwa mmiliki kwenye WhatsApp.',cFail:'Imeshindwa kutuma. Jaribu tena au tumia Telegram.',cWait:'Subiri dakika moja kabla ya kutuma ujumbe mwingine.',cShort:'Andika angalau herufi 5.',cNumBad:'Weka namba sahihi (tarakimu 7–15).'}
 };
 const K='language,mode,tagline,ready,none,selectServer,active,limit,howTitle,numLabel,btn,copy,online,almost,full,offline,filled,codeT,auto'.split(',');
@@ -658,15 +657,10 @@ $('pairForm').addEventListener('submit', async (e) => {
 });
 
 /* ───────── SUPPORT FORM → bot server sends it to the owner's WhatsApp; wa.me only as fallback ───────── */
-const CC = [['255','Tanzania'],['254','Kenya'],['256','Uganda'],['250','Rwanda'],['257','Burundi'],['251','Ethiopia'],['252','Somalia'],['258','Mozambique'],['260','Zambia'],['243','DR Congo'],['263','Zimbabwe'],['27','South Africa'],['234','Nigeria'],['233','Ghana'],['237','Cameroon'],['20','Egypt'],['212','Morocco'],['971','UAE'],['966','Saudi Arabia'],['91','India'],['92','Pakistan'],['880','Bangladesh'],['86','China'],['62','Indonesia'],['60','Malaysia'],['63','Philippines'],['61','Australia'],['1','USA / Canada'],['44','United Kingdom'],['49','Germany'],['33','France'],['39','Italy'],['34','Spain'],['31','Netherlands'],['55','Brazil'],['52','Mexico'],['7','Russia'],['90','Turkey']];
-function renderCC(){
-  const sel = $('cf_cc'), keep = sel.value || ls.get('pm_cc') || '255';
-  sel.replaceChildren();
-  for (const [code, name] of CC) { const o = document.createElement('option'); o.value = code; o.textContent = '+' + code + '  ' + name; sel.appendChild(o); }
-  sel.value = CC.some(([c]) => c === keep) ? keep : '255';
-}
 function openContact(){
-  renderCC();
+  // auto-fill the visitor's full international number from the pair form
+  { const n = normDigits($('number').value).replace(/\D/g, '');
+    if (n.length >= 7 && !$('cf_num').value) $('cf_num').value = n; }
   $('cf_name').placeholder = t('cName'); $('cf_num').placeholder = t('cNum'); $('cf_msg').placeholder = t('cMsg');
   $('cm').hidden = false; $('cf_st').textContent = ''; $('cf_st').className = 'st';
   setTimeout(() => $('cf_msg').focus(), 50);
@@ -675,23 +669,19 @@ function closeContact(){ $('cm').hidden = true; }
 $('cf_x').addEventListener('click', closeContact);
 $('cm').addEventListener('click', (e) => { if (e.target === $('cm')) closeContact(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeContact(); });
-$('cf_num').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); });
+$('cf_num').addEventListener('input', (e) => { e.target.value = normDigits(e.target.value).replace(/\D/g, ''); });
 $('cf').addEventListener('submit', async (e) => {
   e.preventDefault();
   const st = $('cf_st'), say = (k, c) => { st.textContent = t(k); st.className = 'st ' + (c || ''); };
   if ($('cf_web').value) { say('cSent', 'ok'); return; }                       // honeypot: bots fill this, ignore
   const msg = $('cf_msg').value.trim().slice(0, 500), name = $('cf_name').value.trim().slice(0, 40);
-  const cc = $('cf_cc').value;
-  let local = $('cf_num').value.replace(/\D/g, '').replace(/^0+/, '');
-  if (local.startsWith(cc) && local.length > cc.length + 6) local = local.slice(cc.length);   // user typed the code already
-  const full = local ? cc + local : '';
+  const full = normDigits($('cf_num').value).replace(/\D/g, '');   // full international number, any country
   if (msg.length < 5) { say('cShort', 'err'); return; }
   if (full && !/^\d{7,15}$/.test(full)) { say('cNumBad', 'err'); return; }
   if (Date.now() - (+ls.get('pm_last') || 0) < CONTACT_COOLDOWN_MS) { say('cWait', 'err'); return; }
   const pass = await getPass();
   if (pass === null) { say('humanB', 'err'); return; }          // solve the check on the main page first
   const btn = $('cf_go'); btn.disabled = true; say('cSending');
-  ls.set('pm_cc', cc);
 
   // 1) the bot server sends it to the owner's WhatsApp; the visitor never leaves this page
   const first = best();
@@ -721,7 +711,9 @@ $('cf').addEventListener('submit', async (e) => {
 $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); $('langList').classList.toggle('open'); });
 document.addEventListener('click', () => $('langList').classList.remove('open'));
 $('modeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; ls.set('nexus_theme', theme); applyStatic(); });
-{ const lg = $('logo'); let k = 0; lg.addEventListener('error', () => { if (k < SERVERS.length) lg.src = apiOf(SERVERS[k++]) + '/assets/logo.jpg'; }); }
+{ const lg = $('logo'); let k = 0;
+  const alts = ['media/logo.jpg', 'https://princemin.vercel.app/media/logo.jpg', ...SERVERS.map((s) => apiOf(s) + '/media/logo.jpg')];
+  lg.addEventListener('error', () => { if (k < alts.length) lg.src = alts[k++]; }); }
 $('year').textContent = new Date().getFullYear();
 $('number').value = '';
 
