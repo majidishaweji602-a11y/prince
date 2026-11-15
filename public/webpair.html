@@ -5,24 +5,21 @@
 <meta property="og:description" content="Link your WhatsApp and get your bot online in seconds.">
 <meta property="og:image" content="https://princemin.vercel.app/assets/logo.jpg">
 <meta name="twitter:card" content="summary"><title>PRINCE MINI · Web Pair</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Outfit:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--a:#22c55e;--on:#04170b;--btn:var(--a);--bad:#ff7a8a;--warn:#ffcf6b}
 [data-theme=dark]{--bg:color-mix(in srgb,var(--a) 6%,#090b0a);--card:color-mix(in srgb,var(--a) 9%,#101312);--how:color-mix(in srgb,var(--a) 14%,#101312);--line:color-mix(in srgb,var(--a) 26%,#161a18);--ico:color-mix(in srgb,var(--a) 20%,#101312);--inp:color-mix(in srgb,var(--a) 4%,#070908);--txt:#eef4f0;--mut:#9aa9a1;--g:var(--a)}
 [data-theme=light]{--bg:color-mix(in srgb,var(--a) 7%,#fff);--card:#fff;--how:color-mix(in srgb,var(--a) 10%,#fff);--line:color-mix(in srgb,var(--a) 25%,#fff);--ico:color-mix(in srgb,var(--a) 16%,#fff);--inp:#fff;--txt:#0e1a14;--mut:#58695f;--g:color-mix(in srgb,var(--a) 80%,#000);--bad:#d6334a;--warn:#b7791f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--txt);font:16px/1.5 Outfit,"Noto Sans","Noto Sans Arabic","Noto Sans Devanagari",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;min-height:100dvh;overflow-x:hidden;
+body{margin:0;color:var(--txt);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;min-height:100dvh;overflow-x:hidden;
  background:radial-gradient(900px 500px at 15% -10%,color-mix(in srgb,var(--a) 24%,transparent),transparent 60%),radial-gradient(700px 500px at 95% 10%,color-mix(in srgb,var(--a) 14%,transparent),transparent 60%),var(--bg);background-attachment:fixed}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(color-mix(in srgb,var(--a) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--a) 7%,transparent) 1px,transparent 1px);background-size:36px 36px;-webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%)}
 .app{position:relative;z-index:1;width:min(100%,480px);margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px max(40px,env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;cursor:pointer}
 svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.top,.srvbtn,.how,.info,.res,.faq details,.stat,.langlist{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.top,.srvbtn,.how,.info,.res,.faq details,.stat,.langlist{background:color-mix(in srgb,var(--card) 86%,transparent);}
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:20px;padding:10px 12px}
-.word,h1{font-family:Michroma,Outfit,sans-serif;font-weight:700;background:linear-gradient(90deg,var(--g),color-mix(in srgb,var(--a) 35%,#fff),var(--g));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:flow 6s linear infinite}
+.word,h1{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:700;background:linear-gradient(90deg,var(--g),color-mix(in srgb,var(--a) 35%,#fff),var(--g));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}
 @keyframes flow{to{background-position:200% 0}}
 .word{letter-spacing:.03em;font-size:clamp(12px,3.8vw,15px);white-space:nowrap}
 .chips{display:flex;gap:8px;position:relative}
@@ -37,8 +34,8 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-lin
 
 .hero{text-align:center;margin:22px 0 18px}
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
-.ring{width:150px;height:150px;border-radius:50%;margin:0 auto 14px;padding:5px;position:relative;isolation:isolate;background:conic-gradient(from var(--ang),var(--a),color-mix(in srgb,var(--a) 40%,#fff),color-mix(in srgb,var(--a) 55%,#000),var(--a));animation:spin 3s linear infinite}
-.ring::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:inherit;filter:blur(14px);opacity:.5;z-index:-1}
+.ring{width:150px;height:150px;border-radius:50%;margin:0 auto 14px;padding:5px;position:relative;isolation:isolate;background:conic-gradient(from var(--ang),var(--a),color-mix(in srgb,var(--a) 40%,#fff),color-mix(in srgb,var(--a) 55%,#000),var(--a))}
+
 @keyframes spin{to{--ang:360deg}}
 .ring img{position:relative;width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--bg);display:block;background:var(--bg)}
 h1{font-size:clamp(24px,8vw,38px);margin:0;letter-spacing:.07em;line-height:1.15;font-weight:900}
@@ -126,7 +123,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 .cf .ccrow select{flex:0 0 46%;min-width:0}
 .cf .ccrow input{flex:1;min-width:0}
 /* contact modal */
-.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);}
 .modal[hidden]{display:none}
 .cf{position:relative;width:min(100%,440px);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .cf h3{margin:0 0 4px;color:var(--g);font-size:20px}
@@ -165,7 +162,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 <div class="cols">
 <div class="colA">
 <section class="hero">
-  <div class="ring"><img id="logo" src="/assets/logo.jpg" alt="PRINCE MINI" width="150" height="150"></div>
+  <div class="ring"><img id="logo" src="/assets/logo-small.jpg" alt="PRINCE MINI" width="150" height="150" decoding="async"></div>
   <h1>PRINCE MINI</h1>
   <p class="tag" data-i="tagline">WhatsApp multi-device pairing</p>
   <div class="ready wait" id="ready"><i></i><span id="readyTxt">Checking servers…</span></div>
@@ -271,7 +268,7 @@ const LINKS = {
   tutorial:''
 };                                          // Owner = in-page contact form (no direct WhatsApp link)
 const OWNER_NUMBER = '255614545735';        // owner WhatsApp (digits only) - contact form opens a chat with this number
-const REFRESH_MS = 20000;
+const REFRESH_MS = 60000;
 const CONTACT_COOLDOWN_MS = 60000;          // anti-spam: 1 message per minute per visitor
 const ANNOUNCEMENT = { en: '', sw: '' };    // leave empty to hide
 
@@ -699,5 +696,38 @@ $('modeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light
 { const lg = $('logo'); let k = 0; lg.addEventListener('error', () => { if (k < SERVERS.length) lg.src = apiOf(SERVERS[k++]) + '/assets/logo.jpg'; }); }
 $('year').textContent = new Date().getFullYear();
 $('number').value = '';
-applyStatic(); loadStats(); setInterval(() => loadStats(true), REFRESH_MS);
+
+/* ───────────── VOICE WELCOME ───────────── */
+(function(){
+  const TEXT = 'Welcome to Prince Mini bot web';
+  let done = false, muted = false;
+  try { muted = localStorage.getItem('pm_voice') === 'off'; done = sessionStorage.getItem('pm_welcomed') === '1'; } catch(_) {}
+  if (!('speechSynthesis' in window) || muted || done) return;
+
+  function pickVoice(){
+    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+    const rank = v => (/natural|neural|online/i.test(v.name) ? 4 : 0) + (/google|samantha|aria|jenny|zira|daniel/i.test(v.name) ? 2 : 0) + (/en[-_]US/i.test(v.lang) ? 1 : 0);
+    return vs.sort((a,b) => rank(b) - rank(a))[0] || null;
+  }
+  function speak(){
+    if (done) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(TEXT);
+      const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+      u.rate = 0.95; u.pitch = 1; u.volume = 1;
+      u.onstart = () => { done = true; try { sessionStorage.setItem('pm_welcomed','1'); } catch(_) {} off(); };
+      speechSynthesis.speak(u);
+    } catch(_) {}
+  }
+  // Browsers block sound until the visitor touches the page, so try now and again on the first touch/click/key.
+  const evs = ['pointerdown','touchstart','keydown','scroll'];
+  const on = () => speak();
+  function off(){ evs.forEach(e => removeEventListener(e, on, true)); }
+  evs.forEach(e => addEventListener(e, on, { capture:true, passive:true }));
+  if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = () => {};
+  setTimeout(speak, 400);
+})();
+
+applyStatic(); loadStats(); setInterval(() => { if (!document.hidden) loadStats(true); }, REFRESH_MS);
 </script></body></html>
