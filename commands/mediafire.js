@@ -61,8 +61,14 @@ export default {
     if (!link) return zuko.reply('📁 *Matumizi*\n`.mediafire <link ya MediaFire>`\nMfano: `.mediafire https://www.mediafire.com/file/xxxx/jina.zip/file`')
 
     await zuko.react('📁').catch(() => {})
+    await zuko.reply('🔎 Natafuta faili kwenye MediaFire…').catch(() => {})
     try {
-      const f = await resolve(link)
+      console.log('[mediafire] resolving', link)
+      const f = await Promise.race([
+        resolve(link),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('MediaFire haijajibu kwa wakati (sekunde 40)')), 40000))
+      ])
+      console.log('[mediafire] direct link ok:', f.name, f.size)
 
       if (f.size && f.size > MAX_BYTES) {
         await zuko.reply(`📦 *${f.name}* (${mb(f.size)}) ni kubwa mno kutumwa WhatsApp.\n🔗 Ipakue hapa: ${link}`)
