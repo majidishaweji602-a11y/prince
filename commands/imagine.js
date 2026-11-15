@@ -1,71 +1,91 @@
-// ⟦ZUKO⟧ .imagine <prompt> — generate an image from a text prompt (Pollinations, no API key)
-// Examples:  .imagine a lion wearing a crown      .imagine -l sunset over Zanzibar beach
-// Flags:  -s square (default)   -p portrait   -l landscape
-const SIZES = { '-s': [1024, 1024], '-p': [768, 1280], '-l': [1280, 768] }
-const MODELS = ['flux', 'turbo'] // tried in order if the first fails
-const MAX_PROMPT = 500
+// ⟦ZUKO⟧ .imagine — tengeneza picha kwa prompt ndefu (Pollinations, bure, bila key)
+//   .imagine <prompt ndefu>              → picha
+//   (reply ujumbe mrefu) .imagine        → inatumia ujumbe uliorepliwa kama prompt
+//   .imagine --wide <prompt>             → 16:9   |  --tall → 9:16  |  --square (default)
+import axios from 'axios'
 
-const isImage = (b) =>
-  b.length > 1000 &&
-  ((b[0] === 0xff && b[1] === 0xd8) ||                                   // JPEG
-    (b[0] === 0x89 && b.toString('ascii', 1, 4) === 'PNG') ||           // PNG
-    (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP')) // WEBP
+const BASE = (process.env.POLLINATIONS_API || 'https://image.pollinations.ai').replace(/\/$/, '')
+const MAX_PROMPT = Number(process.env.IMAGINE_MAX_CHARS || 1500) // URL ndefu sana hushindwa; hii ni salama
+const MODELS = ['flux', 'turbo']                                  // jaribu flux kwanza, kisha turbo
 
-async function generate(prompt, [width, height], model) {
-  const seed = Math.floor(Math.random() * 1e9)
-  const url =
-    `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}` +
-    `?model=${model}&width=${width}&height=${height}&seed=${seed}&nologo=true&safe=true`
-  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(60000) })
-  if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  const buf = Buffer.from(await r.arrayBuffer())
-  if (!isImage(buf)) throw new Error('invalid image returned')
-  return buf
+const SIZES = {
+  square: [1024, 1024],
+  wide: [1344, 768],
+  tall: [768, 1344]
+}
+
+function quotedText(msg) {
+  const q = msg?.message?.extendedTextMessage?.contextInfo?.quotedMessage
+  if (!q) return ''
+  const m = q.ephemeralMessage?.message || q
+  return (m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || '').trim()
+}
+
+function clean(s) {
+  return s.replace(/\s+/g, ' ').replace(/[#%^<>{}\\|`]/g, ' ').trim()
+}
+
+// Prompt ikizidi kikomo, kata mwishoni kwenye mpaka wa sentensi/koma badala ya katikati ya neno
+function fit(prompt) {
+  if (prompt.length <= MAX_PROMPT) return { text: prompt, cut: false }
+  const slice = prompt.slice(0, MAX_PROMPT)
+  const stop = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf(', '), slice.lastIndexOf(' '))
+  return { text: slice.slice(0, stop > MAX_PROMPT * 0.6 ? stop : MAX_PROMPT).trim(), cut: true }
+}
+
+async function generate(prompt, [w, h], seed) {
+  let lastErr
+  for (const model of MODELS) {
+    try {
+      const url = `${BASE}/prompt/${encodeURIComponent(prompt)}`
+      const res = await axios.get(url, {
+        params: { width: w, height: h, model, seed, nologo: true, enhance: false },
+        responseType: 'arraybuffer',
+        timeout: 120000,
+        headers: { 'User-Agent': 'Mozilla/5.0 (PRINCE-MINI imagine command)' }
+      })
+      const buf = Buffer.from(res.data)
+      const type = String(res.headers['content-type'] || '')
+      if (!type.startsWith('image/') || buf.length < 2000) throw new Error('Jibu si picha')
+      return { buf, model }
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  throw lastErr || new Error('Imeshindwa')
 }
 
 export default {
   name: 'imagine',
-  aliases: ['img', 'aiimage', 'generate', 'draw'],
-  desc: 'Generate an AI image from a prompt. Usage: .imagine a lion wearing a crown',
-  async run(z) {
-    const args = [...z.args]
-    let size = SIZES['-s']
-    if (SIZES[args[0]]) size = SIZES[args.shift()]
+  aliases: ['img', 'image', 'picha', 'gen', 'aiimage'],
+  desc: 'Generate an image from a long prompt',
+  async run(zuko) {
+    let raw = zuko.text.trim()
 
-    let prompt = args.join(' ').trim()
-    if (!prompt) {
-      // allow replying to a text message
-      const q = z.msg?.message?.extendedTextMessage?.contextInfo?.quotedMessage
-      prompt = (q?.conversation || q?.extendedTextMessage?.text || '').trim()
-    }
-    if (!prompt) {
-      return z.reply(`🎨 *AI image generator*\n\n• \`${z.prefix}imagine a lion wearing a crown\`\n• \`${z.prefix}imagine -l sunset over a beach\`\n\nSizes: \`-s\` square (default), \`-p\` portrait, \`-l\` landscape`)
-    }
-    if (prompt.length > MAX_PROMPT) return z.reply(`❌ Prompt is too long (${prompt.length} characters). Max is ${MAX_PROMPT}.`)
+    let size = 'square'
+    raw = raw.replace(/--(wide|tall|square)\b/i, (_, s) => { size = s.toLowerCase(); return '' }).trim()
 
-    await z.react('🎨').catch(() => {})
-    let buf, used, lastErr
-    for (const model of MODELS) {
-      try {
-        buf = await generate(prompt, size, model)
-        used = model
-        break
-      } catch (e) {
-        lastErr = e
-        console.warn(`[imagine] ${model} failed:`, e.message)
-      }
+    if (!raw) raw = quotedText(zuko.msg)
+    if (!raw) {
+      return zuko.reply(
+        '🎨 *Matumizi*\n`.imagine <maelezo marefu ya picha>`\nAu reply ujumbe mrefu kisha andika `.imagine`\n\nChaguo: `--wide` (16:9), `--tall` (9:16), `--square`\n\nMfano:\n`.imagine --wide a lone samurai standing on a cliff at sunset, cinematic lighting, detailed armor, misty mountains, 8k`'
+      )
     }
 
-    if (!buf) {
-      await z.reply(`❌ *Image generation failed*\n${String(lastErr?.message || 'unknown error').slice(0, 200)}\n\nTry again in a moment.`)
-      return z.react('❌').catch(() => {})
-    }
+    const { text, cut } = fit(clean(raw))
+    await zuko.react('🎨').catch(() => {})
+    try {
+      await zuko.reply(`⏳ *Natengeneza picha…*${cut ? `\n✂️ Prompt ilikuwa ndefu mno, nimetumia herufi ${text.length} za kwanza.` : ''}`)
+      const seed = Math.floor(Math.random() * 1e9)
+      const { buf, model } = await generate(text, SIZES[size], seed)
 
-    await z.sock.sendMessage(
-      z.jid,
-      { image: buf, caption: `🎨 *${prompt.length > 200 ? prompt.slice(0, 200) + '…' : prompt}*\n🤖 ${used}` },
-      { quoted: z.msg }
-    )
-    await z.react('✅').catch(() => {})
+      const caption = `🎨 *${text.length > 200 ? text.slice(0, 200) + '…' : text}*\n🏷️ ${model} • ${SIZES[size].join('×')}\n_𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸_`
+      await zuko.sock.sendMessage(zuko.jid, { image: buf, caption }, { quoted: zuko.msg })
+      await zuko.react('✅').catch(() => {})
+    } catch (e) {
+      console.error('[imagine]', e)
+      await zuko.reply(`❌ *Imagine failed*\n${String(e.message).slice(0, 300)}\nJaribu tena baada ya muda mfupi.`)
+      await zuko.react('❌').catch(() => {})
+    }
   }
 }
