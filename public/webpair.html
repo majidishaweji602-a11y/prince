@@ -145,6 +145,19 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
  .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}
  .hero{margin-top:26px}.ring{width:170px;height:170px}.links{margin-top:20px}
 }
+.vg{margin-top:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 86%,transparent);border-radius:22px;padding:0 16px}
+.vg summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:10px;color:var(--g)}
+.vg summary::-webkit-details-marker{display:none}
+.vg summary::after{content:'+';font-size:20px;line-height:1}
+.vg[open] summary::after{content:'\2013'}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 0 16px}
+.vs{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:10px;text-align:center}
+.vs img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
+.vs img + svg{display:none}
+.vs svg{width:100%;height:auto;display:block;font-size:inherit}
+.vs p{margin:8px 0 0;color:var(--mut);font-size:14px;line-height:1.4}
+.vs p b{color:var(--g)}
+@media(max-width:360px){.vgrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div class="app">
@@ -203,6 +216,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
     <li data-i="s5">Enter the code within 60 seconds.</li>
   </ol>
 </div>
+<details class="vg"><summary><span data-i="vgTitle">Visual guide</span></summary><div class="vgrid"><div class="vs"><img src="assets/guide/g1.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><svg viewBox="0 0 120 150" role="img" aria-hidden="true"><rect x="14" y="4" width="92" height="142" rx="14" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/><rect x="46" y="9" width="28" height="4" rx="2" fill="currentColor" opacity=".35"/><rect x="24" y="26" width="72" height="16" rx="6" fill="currentColor" opacity=".12"/><rect x="30" y="32" width="30" height="4" rx="2" fill="currentColor" opacity=".3"/><rect x="24" y="46" width="72" height="16" rx="6" fill="currentColor" opacity=".12"/><rect x="30" y="52" width="30" height="4" rx="2" fill="currentColor" opacity=".3"/><rect x="24" y="66" width="72" height="16" rx="6" fill="var(--g)" opacity=".95"/><rect x="30" y="72" width="36" height="4" rx="2" fill="var(--on)" opacity="1"/><rect x="24" y="86" width="72" height="16" rx="6" fill="currentColor" opacity=".12"/><rect x="30" y="92" width="30" height="4" rx="2" fill="currentColor" opacity=".3"/><rect x="24" y="106" width="72" height="16" rx="6" fill="currentColor" opacity=".12"/><rect x="30" y="112" width="30" height="4" rx="2" fill="currentColor" opacity=".3"/><path d="M88 72l-4 4 4 4M92 74a4 4 0 0 1 0 6" stroke="var(--on)" stroke-width="1.6" fill="none"/></svg><p><b>1.</b> <span data-i="g1"></span></p></div><div class="vs"><img src="assets/guide/g2.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><svg viewBox="0 0 120 150" role="img" aria-hidden="true"><rect x="14" y="4" width="92" height="142" rx="14" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/><rect x="46" y="9" width="28" height="4" rx="2" fill="currentColor" opacity=".35"/><circle cx="60" cy="50" r="18" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><path d="M52 50h16M60 42v16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".5"/><rect x="28" y="92" width="64" height="22" rx="11" fill="var(--g)"/><rect x="40" y="101" width="40" height="4" rx="2" fill="var(--on)"/></svg><p><b>2.</b> <span data-i="g2"></span></p></div><div class="vs"><img src="assets/guide/g3.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><svg viewBox="0 0 120 150" role="img" aria-hidden="true"><rect x="14" y="4" width="92" height="142" rx="14" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/><rect x="46" y="9" width="28" height="4" rx="2" fill="currentColor" opacity=".35"/><rect x="26" y="30" width="68" height="40" rx="8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 4" opacity=".45"/><rect x="42" y="46" width="36" height="8" rx="2" fill="currentColor" opacity=".25"/><rect x="26" y="96" width="68" height="3" rx="1.5" fill="var(--g)"/><rect x="32" y="84" width="56" height="5" rx="2.5" fill="var(--g)" opacity=".9"/><path d="M60 112v10M54 118l6 6 6-6" stroke="var(--g)" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg><p><b>3.</b> <span data-i="g3"></span></p></div><div class="vs"><img src="assets/guide/g4.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><svg viewBox="0 0 120 150" role="img" aria-hidden="true"><rect x="14" y="4" width="92" height="142" rx="14" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/><rect x="46" y="9" width="28" height="4" rx="2" fill="currentColor" opacity=".35"/><rect x="21.0" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="23.5" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="30.6" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="33.1" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="40.2" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="42.7" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="49.8" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="52.3" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="63.4" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="65.9" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="73.0" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="75.5" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="82.6" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="85.1" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="92.2" y="62" width="8" height="14" rx="2.5" fill="none" stroke="var(--g)" stroke-width="2"/><rect x="94.7" y="68.5" width="3" height="3" rx="1.5" fill="var(--g)"/><rect x="48" y="40" width="24" height="5" rx="2.5" fill="currentColor" opacity=".3"/><rect x="30" y="100" width="60" height="22" rx="11" fill="var(--g)"/><path d="M52 111l5 5 11-11" stroke="var(--on)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>4.</b> <span data-i="g4"></span></p></div></div></details>
 
 <nav class="links" id="links"></nav>
 
@@ -250,7 +264,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 /* ───────────── SETTINGS ───────────── */
 const SERVERS = [
   { id: 's1', name: 'Server 1', url: 'https://princeserver1-1c366ce13083.herokuapp.com' },
-  { id: 's2', name: 'Server 2', url: 'https://princeserver2-807e5b21aeac.herokuapp.com' },
+  { id: 's2', name: 'Server 2', url: 'https://server1111new-b48ef1ab870a.herokuapp.com' },
   { id: 's3', name: 'Server 3', url: 'https://princeserver3-12ed13410b63.herokuapp.com' },
   { id: 's4', name: 'Server 4', url: 'https://princeminiserver4-722bc1d25761.herokuapp.com' },
   { id: 's5', name: 'Server 5', url: 'https://princeminiserver5-8a748b7fb4f0.herokuapp.com' },
@@ -268,14 +282,14 @@ const LINKS = {
   tutorial:''
 };                                          // Owner = in-page contact form (no direct WhatsApp link)
 const OWNER_NUMBER = '255614545735';        // owner WhatsApp (digits only) - contact form opens a chat with this number
-const REFRESH_MS = 60000;
+const REFRESH_MS = 20000;
 const CONTACT_COOLDOWN_MS = 60000;          // anti-spam: 1 message per minute per visitor
 const ANNOUNCEMENT = { en: '', sw: '' };    // leave empty to hide
 
 /* ───────────── LANGUAGES ───────────── */
 const T = {
  en:{onlineNow:'Online now',custLine:'{a} people linked · {b} online now',accent:'Color',language:'Language',mode:'Mode',tagline:'WhatsApp multi-device pairing',ready:'Server Ready',checking:'Checking servers…',none:'No server available',
-  selectServer:'Select server',active:'Active',limit:'Limit',filled:'{p}% full',uptime:'Uptime',howTitle:'How to link device',
+  vgTitle:'Visual guide',g1:'Open WhatsApp → tap ⋮ → Linked devices',g2:'Tap “Link a device”',g3:'Choose “Link with phone number instead”',g4:'Type the 8-character code from this page',selectServer:'Select server',active:'Active',limit:'Limit',filled:'{p}% full',uptime:'Uptime',howTitle:'How to link device',
   s1:'Enter your number with country code (example: 255xxxxxxxxx).',s2:'Select an available server under the limit of {n}.',s3:'Tap Get Pair Code.',
   s4:'Open WhatsApp > Linked Devices > Link a Device > Link with phone number.',s5:'Enter the code within 60 seconds.',
   numLabel:'WhatsApp number',btn:'Get Pair Code',busy:'Requesting…',again:'Get another code',retry:'Try again',
@@ -303,7 +317,7 @@ const T = {
   cTitle:'Message the owner',cNote:'Write your problem here. It goes straight to the owner on WhatsApp.',cName:'Your name (optional)',cNum:'Your WhatsApp number (so I can reply)',cMsg:'Your problem…',
   cSend:'Send',cCancel:'Close',cSending:'Sending…',cSent:'Sent ✓ The owner will receive your message on WhatsApp.',cFail:'Could not send. Try again or use Telegram.',cWait:'Please wait a minute before sending another message.',cShort:'Write at least 5 characters.',cNumBad:'Enter a valid number (7–15 digits).'},
  sw:{onlineNow:'Online sasa',custLine:'Watu {a} wameunganisha · {b} online sasa',accent:'Rangi',language:'Lugha',mode:'Mandhari',tagline:'Kuunganisha WhatsApp (multi-device)',ready:'Server Iko Tayari',checking:'Inakagua server…',none:'Hakuna server inayopatikana',
-  selectServer:'Chagua server',active:'Active',limit:'Kikomo',filled:'{p}% imejaa',uptime:'Uptime',howTitle:'Jinsi ya kuunganisha kifaa',
+  vgTitle:'Mwongozo wa picha',g1:'Fungua WhatsApp → gusa ⋮ → Vifaa vilivyounganishwa',g2:'Gusa “Unganisha kifaa”',g3:'Chagua “Unganisha kwa namba ya simu”',g4:'Andika code ya herufi 8 kutoka ukurasa huu',selectServer:'Chagua server',active:'Active',limit:'Kikomo',filled:'{p}% imejaa',uptime:'Uptime',howTitle:'Jinsi ya kuunganisha kifaa',
   s1:'Weka namba yako pamoja na country code (mfano: 255xxxxxxxxx).',s2:'Chagua server iliyo chini ya kikomo cha {n}.',s3:'Bonyeza Get Pair Code.',
   s4:'Fungua WhatsApp > Linked Devices > Link a Device > Link with phone number.',s5:'Ingiza code ndani ya sekunde 60.',
   numLabel:'Namba ya WhatsApp',btn:'Pata Pair Code',busy:'Inaomba…',again:'Pata code nyingine',retry:'Jaribu tena',
@@ -371,9 +385,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const apiOf = (s) => s.url.replace(/\/$/, '');
 // ── Human check (Cloudflare Turnstile) ──
 let humanOn = false, humanToken = '', humanPass = '', humanPassExp = 0, humanWidget = null;
-(async () => {
+let humanBase = '';
+async function initHuman(tries = 0){
+  let c = null;
+  for (const sv of [cur(), ...SERVERS.filter((x) => x.id !== cur().id)]) {
+    try {
+      const r = await fetch(apiOf(sv) + '/api/captcha', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+      if (!r.ok) continue;
+      c = await r.json(); humanBase = apiOf(sv); break;
+    } catch (_) {}
+  }
+  if (!c) { if (tries < 5) setTimeout(() => initHuman(tries + 1), 6000); return; }
   try {
-    const c = await (await fetch('/api/captcha', { cache: 'no-store' })).json();
     if (!c.enabled || !c.sitekey) return;
     humanOn = true; $('humanBox').style.display = 'block';
     const s = document.createElement('script');
@@ -381,7 +404,8 @@ let humanOn = false, humanToken = '', humanPass = '', humanPassExp = 0, humanWid
     s.onload = () => { humanWidget = turnstile.render('#humanBox', { sitekey: c.sitekey, callback: (tk) => { humanToken = tk; }, 'expired-callback': () => { humanToken = ''; }, 'error-callback': () => { humanToken = ''; } }); };
     document.head.appendChild(s);
   } catch (_) {}
-})();
+}
+initHuman();
 // returns a valid pass ('' when the check is off) or null when the visitor still has to solve it
 async function getPass(){
   if (!humanOn) return '';
@@ -389,7 +413,7 @@ async function getPass(){
   if (!humanToken) return null;
   const tk = humanToken; humanToken = '';
   try {
-    const r = await fetch('/api/verify', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ token: tk }), signal: AbortSignal.timeout(15000) });
+    const r = await fetch((humanBase || apiOf(cur())) + '/api/verify', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ token: tk }), signal: AbortSignal.timeout(15000) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.pass) { humanPass = d.pass; humanPassExp = Date.now() + 9 * 60000; return humanPass; }
   } catch (_) {}
@@ -521,9 +545,14 @@ async function countView(){
 async function loadStats(skipHit){
   await Promise.all(SERVERS.map(async (s) => {
     try {
-      const r = await fetch(apiOf(s) + '/api/stats', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw 0;
-      const d = await r.json();
+      let d;
+      for (let k = 0; k < 2; k++) {
+        try {
+          const r = await fetch(apiOf(s) + '/api/stats', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+          if (!r.ok) throw 0;
+          d = await r.json(); break;
+        } catch (e) { if (k === 1) throw e; await sleep(1500); }
+      }
       stats[s.id] = { state: stateFor(d), total: d.total, online: d.online, capacity: d.capacity, views: d.views, pairs: d.pairs, uptime: d.uptime ?? d.uptimeSeconds };
     } catch (_) { stats[s.id] = { state: 'offline' }; }
   }));
@@ -595,7 +624,7 @@ async function attempt(server, number, my, maxPolls, pass){
       if (sd.status === 'recovering') setResult('recT','recB');
     }
     return { fail: true };
-  } catch (e) { return { fail: true, err: e.message }; }
+  } catch (e) { return { fail: true, err: e.message, net: true }; }
 }
 
 $('number').addEventListener('input', (e) => { const v = normDigits(e.target.value); if (v !== e.target.value) e.target.value = v; });
@@ -621,8 +650,7 @@ $('pairForm').addEventListener('submit', async (e) => {
       setResult('codeT','codeB',{ code: res.code }); startCountdown(); done('again'); loadStats(true); watchLinked(res.api, number); return;
     }
     if (res.paired) { setResult('pairedT','pairedB'); done('retry'); return; }
-    stats[sv.id] = { state: 'offline' };
-    renderServers();
+    if (res.net || !res.err) { stats[sv.id] = { state: 'offline' }; renderServers(); }
     last = res;
   }
   setResult('failT','failB', last.err ? { raw: last.err } : {});
