@@ -5,10 +5,10 @@
 
 import { zukoHub } from '../core/zuko.hub.js'
 import { zukoCfg } from '../config/zuko.config.js'
-import { zukoFont, ZUKO_BRAND } from '../lib/zuko.frame.js'
+import { zukoFont } from '../lib/zuko.frame.js'
 import { zukoUptime } from '../lib/zuko.utils.js'
 
-const BOT_NAME = '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸'
+const BOT_NAME = '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 𝙱𝙾𝚃'
 const BOT_TAGLINE = 'Small Name. Unlimited Power.'
 
 // Read more: herufi zisizoonekana zinazofanya WhatsApp ikate ujumbe
@@ -70,11 +70,19 @@ const REALMS = [
   }
 ]
 
-const SPARK = '✧･ﾟ: *✧･ﾟ:*  ⟡  *:･ﾟ✧*:･ﾟ✧'
+// The name "twinkles": every time the menu is opened the sparkles around it change.
+const SPARK_LINES = [
+  '✧･ﾟ: *✧･ﾟ:*  ⟡  *:･ﾟ✧*:･ﾟ✧',
+  '✦･ﾟ: *✦･ﾟ:*  ✧  *:･ﾟ✦*:･ﾟ✦',
+  '⋆｡°✩ ⋆｡°✩  ⟡  ✩°｡⋆ ✩°｡⋆',
+  '･ﾟ✧ *･ﾟ✧*  ✦  *✧ﾟ･* ✧ﾟ･'
+]
+const GLOW_SETS = [['✨', '💫', '⭐'], ['💫', '🌟', '✨'], ['⭐', '✨', '🌟'], ['🌟', '⭐', '💫']]
+const pick = (a) => a[Math.floor(Math.random() * a.length)]
 const RULE = '▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔'
 
 function greeting() {
-  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date())) % 24
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Dar_es_Salaam' }).format(new Date())) % 24
   if (h < 5) return ['🌌', 'Night Owl']
   if (h < 12) return ['🌅', 'Good Morning']
   if (h < 17) return ['☀️', 'Good Afternoon']
@@ -110,7 +118,7 @@ function realm(icon, title, tags, tail = '') {
 export default {
   name: 'menu',
   aliases: ['help', 'commands'],
-  desc: 'Display the 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 aura menu',
+  desc: 'Display the 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 𝙱𝙾𝚃 aura menu',
 
   async run(zuko) {
     const prefix = zuko.prefix || '.'
@@ -147,17 +155,18 @@ export default {
 
     const [emoji, hello] = greeting()
     const now = new Intl.DateTimeFormat('en-GB', {
-      weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos'
+      weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Africa/Dar_es_Salaam'
     }).format(new Date())
     const mode = String(zuko.mode ?? 'public').toUpperCase()
     const owner = zuko.session?.number ?? 'Connected'
     const up = zukoUptime(process.uptime())
 
     // Juu (inaonekana kwanza) + READ_MORE + orodha kamili (inafunguka ukigusa)
+    const SPARK = pick(SPARK_LINES)
+    const [g1, g2, g3] = pick(GLOW_SETS)
     const finalText = [
       SPARK,
-      `   ${ZUKO_BRAND}`,
-      `        ◈ *${zukoFont(BOT_NAME)}* ◈`,
+      `${g1}${g2}${g3}  *${zukoFont(BOT_NAME)}*  ${g3}${g2}${g1}`,
       SPARK,
       '',
       `${emoji} *${zukoFont(hello)}* — ${zukoFont('your aura is loaded')} 🔮`,
@@ -180,7 +189,7 @@ export default {
       `👑 ${zukoFont('= owner only')}   💡 ${zukoFont('Try')} ➜ *${prefix}ping*`,
       '',
       `⚡ ${zukoFont(BOT_TAGLINE)}`,
-      `   ${ZUKO_BRAND}`
+      `   ${g1} *${zukoFont(BOT_NAME)}* ${g1}`
     ].join('\n')
 
     // Namba ya owner kwa batani ya HELP (wa.me), au link maalum kupitia HELP_URL
