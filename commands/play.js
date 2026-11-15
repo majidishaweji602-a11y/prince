@@ -16,30 +16,32 @@ function sniffAudioMime(buf, fallback = 'audio/mpeg') {
   return fallback
 }
 
-/** Pakua audio ya video moja: API kwanza, kisha yt-dlp. Inarudisha { buf, title, mime, source } */
+/**
+ * Pakua audio ya video moja: API (Nexray/Ziaul/Prexzy) na yt-dlp zinajaribiwa KWA PAMOJA
+ * (parallel) — ya kwanza kufanikiwa ndiyo inatumika. Hii inazuia kusubiri API zote 5 zishindwe
+ * kwanza kabla ya kujaribu yt-dlp, jambo linalofanya .play ionekane polepole wakati APIs za nje
+ * zimekufa/zimelemewa. Inarudisha { buf, title, mime, source }.
+ */
 async function getAudio(item) {
-  const errors = []
-
-  // 1) API
-  try {
+  const viaApi = (async () => {
     const media = await fetchYoutubeAudio(item.url, item.title, MAX_BYTES)
     const buf = media.buf
     const mime =
       media.mimetype && /^audio\//i.test(media.mimetype) ? media.mimetype : sniffAudioMime(buf)
     return { buf, title: media.title || item.title, mime: sniffAudioMime(buf, mime), source: media.source }
-  } catch (e) {
-    errors.push(`API: ${String(e.message).slice(0, 200)}`)
-  }
+  })().catch((e) => { throw new Error(`API: ${String(e.message).slice(0, 200)}`) })
 
-  // 2) yt-dlp (haitegemei API za nje)
-  try {
+  const viaYtdlp = (async () => {
     const m = await ytdlpMedia('audio', item.url, MAX_BYTES)
     return { buf: m.buf, title: m.title || item.title, mime: m.mimetype || sniffAudioMime(m.buf), source: 'yt-dlp' }
-  } catch (e) {
-    errors.push(`yt-dlp: ${String(e.message).slice(0, 200)}`)
-  }
+  })().catch((e) => { throw new Error(`yt-dlp: ${String(e.message).slice(0, 200)}`) })
 
-  throw new Error(errors.join('\n'))
+  try {
+    return await Promise.any([viaApi, viaYtdlp])
+  } catch (agg) {
+    const errors = (agg?.errors || [agg]).map((e) => String(e?.message || e))
+    throw new Error(errors.join('\n'))
+  }
 }
 
 export default {
