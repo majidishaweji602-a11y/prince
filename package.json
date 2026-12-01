@@ -10,7 +10,7 @@
     "check": "node --check index.js && for f in core/*.js commands/*.js lib/*.js config/*.js; do node --check \"$f\" || exit 1; done"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "7.0.0-rc14",
