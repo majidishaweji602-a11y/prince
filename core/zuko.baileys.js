@@ -1,7 +1,8 @@
-// ⟦ZUKO⟧ single doorway to the Baileys fork (github.com/RennZSync/baileys → @rennzsync/baileys)
-import * as B from '@rennzsync/baileys'
+// ZUKO — Official WhiskeySockets Baileys adapter
+import * as B from '@whiskeysockets/baileys'
 
 export const zukoMakeSock = B.default || B.makeWASocket
+
 export const {
   useMultiFileAuthState: zukoAuthState,
   makeCacheableSignalKeyStore: zukoKeyStore,
@@ -11,13 +12,25 @@ export const {
   BufferJSON: zukoBufferJSON,
   initAuthCreds: zukoInitCreds,
   proto: zukoProto,
-  buildButtonsMessage: zukoBuildButtons,
-  sendClassicMessage: zukoSendClassic,
   generateWAMessageFromContent: zukoGenMsg,
-  prepareWAMessageMedia: zukoPrepMedia,
-  generateWAMessageContent: zukoGenContent
+  generateWAMessageContent: zukoGenContent,
+  prepareWAMessageMedia: zukoPrepMedia
 } = B
 
 if (typeof zukoMakeSock !== 'function') {
-  throw new Error('[ZUKO] @rennzsync/baileys did not export makeWASocket — check the install')
+  throw new Error(
+    '[ZUKO] Official @whiskeysockets/baileys makeWASocket export missing'
+  )
+}
+
+if (typeof zukoGenMsg !== 'function') {
+  throw new Error(
+    '[ZUKO] Official generateWAMessageFromContent export missing'
+  )
+}
+
+if (typeof zukoPrepMedia !== 'function') {
+  throw new Error(
+    '[ZUKO] Official prepareWAMessageMedia export missing'
+  )
 }
