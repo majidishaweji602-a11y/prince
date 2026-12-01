@@ -1,132 +1,44 @@
+// ⟦ZUKO⟧ .vv — reveal a replied view-once (or ordinary) photo/video/voice note/document.
+// Owner only: the media is sent to the account owner's own DM, never into the chat.
+import { zukoQuoted, zukoDownload } from '../lib/zuko.admin.js'
+import { zukoLog } from '../lib/zuko.utils.js'
 
-import { zukoCtx, zukoUnwrap } from '../lib/zuko.admin.js'
-import { downloadContentFromMessage } from '@rennzsync/baileys'
-
-const MEDIA_TYPES = [
-  'imageMessage',
-  'videoMessage',
-  'audioMessage',
-  'documentMessage',
-  'stickerMessage'
-]
-
-function getQuotedMedia(z) {
-  const quoted = zukoCtx(z)?.quotedMessage
-  if (!quoted) return null
-
-  const content = zukoUnwrap(quoted) || {}
-  const type = MEDIA_TYPES.find(key => content[key])
-
-  if (!type) return null
-
-  return { type, media: content[type] }
-}
-
-async function downloadMedia(type, media) {
-  if (!media || (!media.url && !media.directPath)) {
-    throw new Error('Media URL or directPath is missing')
-  }
-
-  const stream = await downloadContentFromMessage(
-    media,
-    type.replace('Message', '').toLowerCase()
-  )
-
-  const chunks = []
-
-  for await (const chunk of stream) {
-    chunks.push(Buffer.from(chunk))
-  }
-
-  const buffer = Buffer.concat(chunks)
-
-  if (!buffer.length) {
-    throw new Error('Empty media file')
-  }
-
-  return buffer
-}
-
-function makePayload(type, media, buffer) {
+function payloadFor(type, content, buffer) {
   switch (type) {
-    case 'imageMessage':
-      return { image: buffer, caption: media.caption || '' }
-
-    case 'videoMessage':
-      return {
-        video: buffer,
-        caption: media.caption || '',
-        mimetype: media.mimetype || 'video/mp4'
-      }
-
-    case 'audioMessage':
-      return {
-        audio: buffer,
-        mimetype: media.mimetype || 'audio/ogg; codecs=opus',
-        ptt: !!media.ptt
-      }
-
-    case 'stickerMessage':
-      return { sticker: buffer }
-
-    case 'documentMessage':
-      return {
-        document: buffer,
-        mimetype: media.mimetype || 'application/octet-stream',
-        fileName: media.fileName || 'downloaded-file'
-      }
-
-    default:
-      throw new Error('Unsupported media')
+    case 'imageMessage': return { image: buffer, caption: content.caption || '' }
+    case 'videoMessage': return { video: buffer, caption: content.caption || '', mimetype: content.mimetype || 'video/mp4' }
+    case 'audioMessage': return { audio: buffer, mimetype: content.mimetype || 'audio/ogg; codecs=opus', ptt: !!content.ptt }
+    case 'stickerMessage': return { sticker: buffer }
+    default: return { document: buffer, mimetype: content.mimetype || 'application/octet-stream', fileName: content.fileName || 'file' }
   }
 }
 
 export default {
   name: 'vv',
   aliases: ['viewonce', 'reveal'],
-  owner: false,
-  desc: 'Send supported quoted media to sender DM',
-
+  owner: true,
+  desc: 'Reveal a view-once message (sent to your DM)',
   async run(z) {
+    const q = zukoQuoted(z)
+    if (!q) return z.reply('Reply to a view-once photo, video or voice note.\n(Tip: reply with just 🌚 to get it silently in your DM.)')
+
+    let media
+    try { media = await zukoDownload(q) }
+    catch (e) {
+      zukoLog.warn(`vv download: ${e.message}`)
+      return z.reply('❌ Could not download that media (it may have expired or already been opened).')
+    }
+    if (!media?.buffer?.length) return z.reply('❌ Reply to a photo, video, voice note or document.')
+
+    // always to the linked account's own chat, resolved from the socket (works even when the sender shows as a LID)
+    const me = String(z.sock.user?.id || '').split(':')[0].split('@')[0]
+    const dest = /^\d+$/.test(me) ? `${me}@s.whatsapp.net` : z.jid
     try {
-      const found = getQuotedMedia(z)
-
-      if (!found) {
-        return z.reply(
-          '❌ Reply to an ordinary photo, video, audio or document.'
-        )
-      }
-
-      const { type, media } = found
-      const buffer = await downloadMedia(type, media)
-      const payload = makePayload(type, media, buffer)
-
-      const senderNumber = String(z.sender || '')
-        .split('@')[0]
-        .split(':')[0]
-
-      if (!/^\d+$/.test(senderNumber)) {
-        throw new Error('Could not identify sender DM')
-      }
-
-      const senderJid = `${senderNumber}@s.whatsapp.net`
-
-      await z.sock.sendMessage(senderJid, payload)
-
-      if (z.isGroup) {
-        try {
-          await z.sock.sendMessage(z.jid, {
-            delete: z.msg.key
-          })
-        } catch {}
-      }
-
-    } catch (error) {
-      console.error('[PRINCE VV]', error)
-
-      await z.reply(
-        `❌ Failed: ${error?.message || 'Download error'}`
-      )
+      await z.sock.sendMessage(dest, payloadFor(media.type, media.content, media.buffer))
+      if (dest !== z.jid) await z.reply('✅ Sent to your DM.')
+    } catch (e) {
+      zukoLog.warn(`vv send: ${e.message}`)
+      await z.reply(`❌ Failed: ${e.message || 'send error'}`)
     }
   }
 }
