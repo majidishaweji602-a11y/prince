@@ -6,7 +6,7 @@ import {
   zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWeb, ZukoDisconnect, ZukoBrowsers
 } from './zuko.baileys.js'
 import { zukoCfg } from '../config/zuko.config.js'
-import { zukoAuth, zukoIsRegistered, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
+import { zukoAuth, zukoIsRegistered, zukoIsLinked, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
 import { zukoHub } from './zuko.hub.js'
 import { zukoHandle } from './zuko.handler.js'
 import { zukoFollowChannels, zukoAutoJoinGroups } from './zuko.newsletter.js'
@@ -171,8 +171,8 @@ async function zukoRequestPairingCode(number, session, sock, creds) {
     let lastError = 'WhatsApp did not return a pairing code.'
     for (let attempt = 0; attempt < delays.length; attempt++) {
       await zukoSleep(delays[attempt])
-      if (session.sock !== sock || session.closed || session.opened || creds.registered) {
-        if (session.opened || creds.registered) {
+      if (session.sock !== sock || session.closed || session.opened || zukoIsLinked(creds)) {
+        if (session.opened || zukoIsLinked(creds)) {
           zukoHub.pair.delete(number)
         } else if (session.sock !== sock || session.closed) {
           zukoHub.pair.set(number, {
@@ -212,7 +212,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   if (live && !live.closed) {
     // Do not silently return a live, unregistered socket while leaving the
     // web page's pairing status stuck at "pending".
-    if (wantCode && live.sock && !live.opened && !live.creds?.registered) {
+    if (wantCode && live.sock && !live.opened && !zukoIsLinked(live.creds)) {
       if (!zukoHub.pair.has(number)) zukoHub.pair.set(number, { status: 'pending', at: Date.now() })
       zukoRequestPairingCode(number, live, live.sock, live.creds).catch((e) => {
         zukoHub.pair.set(number, { status: 'error', error: e?.message || String(e), at: Date.now() })
@@ -250,7 +250,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   sock.ev.on('creds.update', saveCreds)
 
   // Request after socket creation, retrying while WhatsApp finishes negotiating.
-  if (wantCode && !state.creds.registered) {
+  if (wantCode && !zukoIsLinked(state.creds)) {
     zukoSet(number, 'welcomed', false) // fresh pairing → send welcome when it connects
     zukoRequestPairingCode(number, session, sock, state.creds).catch((e) => {
       zukoHub.pair.set(number, { status: 'error', error: e?.message || String(e), at: Date.now() })
@@ -315,7 +315,9 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
     // FIX: a socket that dies BEFORE linking takes its pairing code with it.
     // Do not reconnect silently; tell the page so the user asks for a fresh code.
-    if (!state.creds.registered) {
+    // 515 (restartRequired) is WhatsApp's normal "pairing accepted, reconnect now" signal:
+    // never treat it as a failed link, even if creds have not been flagged yet.
+    if (!zukoIsLinked(state.creds) && code !== ZukoDisconnect.restartRequired) {
       session.closed = true
       zukoLog.warn(`${number} closed before linking (${code ?? 'n/a'}: ${why}) — pairing code is no longer valid`)
       zukoHub.pair.set(number, { status: 'error', error: 'Connection dropped before linking. Please request a new code.', at: Date.now() })
