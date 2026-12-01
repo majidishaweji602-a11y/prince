@@ -273,6 +273,17 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
       return
     }
 
+    // FIX: a socket that dies BEFORE linking takes its pairing code with it.
+    // Do not reconnect silently; tell the page so the user asks for a fresh code.
+    if (!state.creds.registered) {
+      session.closed = true
+      zukoLog.warn(`${number} closed before linking (${code ?? 'n/a'}: ${why}) — pairing code is no longer valid`)
+      zukoHub.pair.set(number, { status: 'error', error: 'Connection dropped before linking. Please request a new code.', at: Date.now() })
+      zukoHub.sessions.delete(number)
+      await zukoDeleteAuth(number)
+      return
+    }
+
     // everything else (incl. restartRequired right after pairing): reconnect with backoff
     session.closed = true
     const wait = Math.min(30000, 1000 * 2 ** Math.min(session.retries++, 5))
