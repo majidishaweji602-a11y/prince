@@ -2,6 +2,7 @@
 // ⟦ZUKO⟧ web pairing API — POST /api/webpair/start, GET /api/webpair/status
 import express from 'express'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoHub } from './zuko.hub.js'
 import { zukoStartSock, zukoIsRegistered, zukoDropSession, zukoResendWelcome } from './zuko.sock.js'
@@ -235,6 +236,24 @@ export function zukoServe() {
       return res.json({ status: 'recovering' })
     }
     return res.json({ status: 'pending' })
+  })
+
+
+  // TEMPORARY diagnostics (numbers are masked). Open /api/debug in the browser. Remove when done.
+  app.get('/api/debug', async (_, res) => {
+    const mask = (n) => String(n).replace(/\d(?=\d{3})/g, '*')
+    const dbUrl = process.env.DATABASE_URL || ''
+    res.set('Cache-Control', 'no-store')
+    res.json({
+      server: SERVER_NAME,
+      uptimeSec: Math.floor(process.uptime()),
+      node: process.version,
+      dbFingerprint: dbUrl ? crypto.createHash('sha256').update(dbUrl).digest('hex').slice(0, 8) : 'none (local files)',
+      defaultVersionMode: process.env.WA_DEFAULT_VERSION === '1',
+      sessions: [...zukoHub.sessions.entries()].map(([n, s]) => ({ n: mask(n), opened: !!s.opened, closed: !!s.closed, retries: s.retries || 0, registered: !!s.creds?.registered })),
+      pairing: [...zukoHub.pair.entries()].map(([n, v]) => ({ n: mask(n), status: v.status, ageSec: Math.floor((Date.now() - Number(v.at || Date.now())) / 1000), error: v.error || undefined })),
+      log: zukoHub.debugLog || []
+    })
   })
 
   app.listen(zukoCfg.port, () => zukoLog.ok(`web pair panel on port ${zukoCfg.port} → /webpair`))
