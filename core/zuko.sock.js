@@ -18,6 +18,15 @@ import { zukoUpdateNotice } from '../lib/zuko.updater.js'
 
 const logger = pino({ level: 'silent' })
 
+// ── debug ring buffer (read it in the browser at /api/debug) ──
+const mask = (n) => String(n).replace(/\d(?=\d{3})/g, '*')
+function dbg(msg) {
+  const buf = (zukoHub.debugLog ??= [])
+  buf.push(`${new Date().toISOString().slice(11, 19)} ${msg}`)
+  if (buf.length > 120) buf.shift()
+  zukoLog.info('[pair-debug] ' + msg)
+}
+
 // Recent messages, so WhatsApp retry requests can be answered (getMessage) instead of
 // leaving the other side stuck on "Waiting for this message".
 const MSG_CACHE_MAX = 1500
@@ -155,10 +164,12 @@ async function zukoRequestPairingCode(number, session, sock, creds) {
         const code = String(rawCode).match(/.{1,4}/g)?.join('-') || String(rawCode)
         zukoHub.pair.set(number, { status: 'ready', code, at: Date.now() })
         zukoLog.ok(`pairing code generated for ${number}`)
+        dbg(`${mask(number)} pairing code generated`)
         return
       } catch (e) {
         lastError = e?.message || String(e)
         zukoLog.warn(`pairing code attempt ${attempt + 1}/${delays.length} failed for ${number}: ${lastError}`)
+        dbg(`${mask(number)} code attempt ${attempt + 1} failed: ${lastError}`)
       }
     }
     zukoHub.pair.set(number, { status: 'error', error: lastError, at: Date.now() })
@@ -188,9 +199,12 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   const { state, saveCreds } = await zukoAuth(number)
 
+  // Set WA_DEFAULT_VERSION=1 in Heroku Config Vars to use the version built into Baileys (no live fetch).
   let version
-  try { ({ version } = await zukoLatestVersion()) } catch (e) { zukoLog.warn(`[pair-debug] version fetch failed: ${e.message}`) }
-  zukoLog.info(`[pair-debug] ${number} using WA version ${version ? version.join('.') : 'built-in default'}`)
+  if (process.env.WA_DEFAULT_VERSION !== '1') {
+    try { ({ version } = await zukoLatestVersion()) } catch (e) { dbg(`version fetch failed: ${e.message}`) }
+  }
+  dbg(`${mask(number)} WA version ${version ? version.join('.') : 'built-in default'}`)
 
   const session = live || { number, startedAt: Date.now(), retries: 0 }
   session.closed = false
@@ -224,7 +238,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
     if (session.sock !== sock) return // a newer socket replaced this one
-    if (connection) zukoLog.info(`[pair-debug] ${number} connection=${connection}${lastDisconnect ? ' code=' + (lastDisconnect.error?.output?.statusCode ?? 'n/a') + ' why=' + (lastDisconnect.error?.message || 'n/a') : ''}`)
+    if (connection) dbg(`${mask(number)} connection=${connection}${lastDisconnect ? ' code=' + (lastDisconnect.error?.output?.statusCode ?? 'n/a') + ' why=' + (lastDisconnect.error?.message || 'n/a') : ''}`)
 
     if (connection === 'open') {
       session.opened = true
@@ -259,17 +273,20 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
     // while the underlying reason is `conflict`. Do not erase valid credentials
     // in that case; stop reconnecting so we do not create a conflict loop.
     if (/conflict/i.test(String(why))) {
+      dbg(`${mask(number)} CONFLICT paused (${why})`)
       zukoLog.warn(`${number} session conflict detected — reconnect paused; saved credentials preserved`)
       session.closed = true
       return
     }
     if (code === ZukoDisconnect.connectionReplaced) {
+      dbg(`${mask(number)} REPLACED by another login (440) paused`)
       zukoLog.warn(`${number} replaced by another login — reconnect paused; credentials preserved`)
       session.closed = true
       return
     }
     if (code === ZukoDisconnect.loggedOut) {
       session.closed = true
+      dbg(`${mask(number)} LOGGED OUT (${why}) session removed`)
       zukoLog.warn(`${number} logged out (${why}) — removing invalid session`)
       await zukoDropSession(number)
       return
