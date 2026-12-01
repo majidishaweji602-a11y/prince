@@ -3,7 +3,7 @@ import { zukoStartAlwaysOnline, zukoStopAlwaysOnline } from '../lib/zuko.presenc
 import { zukoCard } from '../lib/zuko.frame.js'
 import pino from 'pino'
 import {
-  zukoMakeSock, zukoKeyStore, zukoLatestVersion, ZukoDisconnect, ZukoBrowsers
+  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWeb, ZukoDisconnect, ZukoBrowsers
 } from './zuko.baileys.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAuth, zukoIsRegistered, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
@@ -124,6 +124,31 @@ export async function zukoResendWelcome(number) {
   if (s?.opened && s.sock) await zukoWelcomeDm(s, s.sock).catch((e) => zukoLog.warn(`welcome: ${e.message}`))
 }
 
+// ── WhatsApp Web version ──
+// Order: WA_VERSION (manual, e.g. 2,3000,1044015310) → version read live from web.whatsapp.com
+//        → Baileys repo's version file → Baileys' built-in default.
+// WA_DEFAULT_VERSION=1 forces the built-in default. Cached 10 min so 10 sockets don't all fetch.
+let verCache = { at: 0, version: undefined, src: '' }
+async function zukoWaVersion() {
+  const manual = (process.env.WA_VERSION || '').split(/[.,]/).map(Number)
+  if (manual.length === 3 && manual.every(Number.isFinite)) return { version: manual, src: 'WA_VERSION env' }
+  if (process.env.WA_DEFAULT_VERSION === '1') return { version: undefined, src: 'forced built-in' }
+  if (verCache.at && Date.now() - verCache.at < 600000) return verCache
+  let version, src = ''
+  try {
+    if (typeof zukoLatestWaWeb === 'function') {
+      const r = await zukoLatestWaWeb()
+      if (r?.version && r.isLatest !== false) { version = r.version; src = 'web.whatsapp.com' }
+      else dbg(`web version lookup not latest: ${r?.error?.message || 'n/a'}`)
+    }
+  } catch (e) { dbg(`web version lookup failed: ${e.message}`) }
+  if (!version) {
+    try { ({ version } = await zukoLatestVersion()); src = 'baileys repo file' } catch (e) { dbg(`repo version lookup failed: ${e.message}`) }
+  }
+  verCache = { at: Date.now(), version, src: version ? src : 'built-in' }
+  return verCache
+}
+
 export async function zukoDropSession(number) {
   const s = zukoHub.sessions.get(number)
   if (s) { s.closed = true; try { s.sock?.end?.(undefined) } catch {} }
@@ -199,12 +224,8 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   const { state, saveCreds } = await zukoAuth(number)
 
-  // Set WA_DEFAULT_VERSION=1 in Heroku Config Vars to use the version built into Baileys (no live fetch).
-  let version
-  if (process.env.WA_DEFAULT_VERSION !== '1') {
-    try { ({ version } = await zukoLatestVersion()) } catch (e) { dbg(`version fetch failed: ${e.message}`) }
-  }
-  dbg(`${mask(number)} WA version ${version ? version.join('.') : 'built-in default'}`)
+  const { version, src: verSrc } = await zukoWaVersion()
+  dbg(`${mask(number)} WA version ${version ? version.join('.') : 'built-in default'} (${verSrc})`)
 
   const session = live || { number, startedAt: Date.now(), retries: 0 }
   session.closed = false
@@ -305,7 +326,8 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
     // everything else (incl. restartRequired right after pairing): reconnect with backoff
     session.closed = true
-    const wait = Math.min(30000, 1000 * 2 ** Math.min(session.retries++, 5))
+    // 405 = WhatsApp rejects this client; hammering it every few seconds only risks the accounts
+    const wait = code === 405 ? 5 * 60 * 1000 : Math.min(30000, 1000 * 2 ** Math.min(session.retries++, 5))
     zukoLog.info(`${number} closed (${code ?? 'n/a'}: ${why}) — reconnecting in ${wait / 1000}s`)
     await zukoSleep(wait)
     if (zukoHub.sessions.get(number) === session) {
