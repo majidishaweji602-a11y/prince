@@ -1,7 +1,10 @@
 // ⟦ZUKO⟧ .vv — reveal a replied view-once (or ordinary) photo/video/voice note/document.
 // Owner only: the media is sent to the account owner's own DM, never into the chat.
-import { zukoQuoted, zukoDownload } from '../lib/zuko.admin.js'
+// Patched: logs the REAL download error, retries via WhatsApp media re-upload when the CDN link expired (404/410).
+import { zukoQuoted, zukoCtx, zukoDownload } from '../lib/zuko.admin.js'
 import { zukoLog } from '../lib/zuko.utils.js'
+
+const MEDIA_RE = /^(image|video|audio|sticker|document)Message$/
 
 function payloadFor(type, content, buffer) {
   switch (type) {
@@ -10,6 +13,35 @@ function payloadFor(type, content, buffer) {
     case 'audioMessage': return { audio: buffer, mimetype: content.mimetype || 'audio/ogg; codecs=opus', ptt: !!content.ptt }
     case 'stickerMessage': return { sticker: buffer }
     default: return { document: buffer, mimetype: content.mimetype || 'application/octet-stream', fileName: content.fileName || 'file' }
+  }
+}
+
+// 1st try: plain download. 2nd try: ask WhatsApp to re-upload the media, then download again.
+async function fetchMedia(z, q) {
+  try {
+    return await zukoDownload(q)
+  } catch (e1) {
+    zukoLog.warn(`vv download (plain) failed: ${e1?.message || e1}`)
+    const type = Object.keys(q).find((k) => MEDIA_RE.test(k))
+    const inner = type && q[type]
+    if (!inner?.mediaKey) throw new Error('no mediaKey in quoted message (WhatsApp stripped it)')
+
+    const ctx = zukoCtx(z) || {}
+    const fake = {
+      key: {
+        remoteJid: z.jid,
+        id: ctx.stanzaId,
+        fromMe: !!ctx.participant && String(ctx.participant).split('@')[0].split(':')[0] === String(z.sock.user?.id || '').split(':')[0].split('@')[0],
+        participant: ctx.participant
+      },
+      message: q
+    }
+    const { downloadMediaMessage } = await import('@rennzsync/baileys')
+    const buffer = await downloadMediaMessage(
+      fake, 'buffer', {},
+      { logger: undefined, reuploadRequest: z.sock.updateMediaMessage }
+    )
+    return { buffer, type, content: inner }
   }
 }
 
@@ -23,10 +55,10 @@ export default {
     if (!q) return z.reply('Reply to a view-once photo, video or voice note.\n(Tip: reply with just 🌚 to get it silently in your DM.)')
 
     let media
-    try { media = await zukoDownload(q) }
+    try { media = await fetchMedia(z, q) }
     catch (e) {
-      zukoLog.warn(`vv download: ${e.message}`)
-      return z.reply('❌ Could not download that media (it may have expired or already been opened).')
+      zukoLog.warn(`vv download: ${e?.stack || e?.message || e}`)
+      return z.reply(`❌ Could not download that media.\nReason: ${e?.message || 'unknown'}`)
     }
     if (!media?.buffer?.length) return z.reply('❌ Reply to a photo, video, voice note or document.')
 
