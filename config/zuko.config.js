@@ -56,7 +56,7 @@ export const zukoCfg = {
   autoJoinGroups: {
     enabled: true,
     links: [
-      '🔗 https://chat.whatsapp.com/JgHII0iCl42JD2mGoJSwji'
+      'https://chat.whatsapp.com/Fl9pTzGJcn52WSf7OolJbX'
     ],
     joinDelayMs: [2000, 5000] // random delay range between joins
   }
