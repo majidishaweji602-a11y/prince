@@ -141,14 +141,15 @@ export function zukoServe() {
   app.post('/api/webpair/start', needHuman, async (req, res) => {
     const number = String(req.body?.number || '').replace(/\D/g, '')
     if (!VALID.test(number)) return res.status(400).json({ error: 'Enter a valid phone number with country code.' })
+    if (number.startsWith('0')) return res.status(400).json({ error: 'Remove the leading 0 and start with your country code (example: 255712345678).' })
 
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim()
     const now = Date.now()
-    if (now - (lastByIp.get(ip) || 0) < 60000) {
-      return res.status(429).json({ error: 'Please wait one minute before another pairing request.' })
+    if (now - (lastByIp.get(ip) || 0) < 15000) {
+      return res.status(429).json({ error: 'Please wait a few seconds before another pairing request.' })
     }
     const existingPair = zukoHub.pair.get(number)
-    if (existingPair?.status === 'pending' && now - Number(existingPair.at || now) < 120000) {
+    if (existingPair?.status === 'pending' && now - Number(existingPair.at || now) < 40000) {
       return res.status(409).json({ error: 'A pairing request for this number is already running. Wait a moment for its code.' })
     }
     // Recover from an abandoned request left pending by an older socket or page.
@@ -183,6 +184,7 @@ export function zukoServe() {
         countPair()
         return res.status(202).json({ status: 'recovering' })
       } catch (e) {
+        lastByIp.delete(ip)
         zukoHub.pair.set(number, { status: 'error', error: `Could not resume the saved session: ${e.message}`, at: Date.now() })
         return res.status(500).json({ error: 'Could not resume the saved WhatsApp session. Please try again shortly.' })
       }
@@ -197,6 +199,7 @@ export function zukoServe() {
       return res.status(202).json({ status: 'started' })
     } catch (e) {
       zukoHub.pair.delete(number)
+      lastByIp.delete(ip)
       zukoLog.err(`webpair start ${number}: ${e.message}`)
       return res.status(500).json({ error: 'Unable to start pairing right now.' })
     }
