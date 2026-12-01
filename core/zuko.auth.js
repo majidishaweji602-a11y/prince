@@ -104,13 +104,18 @@ export async function zukoAuth(number) {
   return zukoAuthState(fileDir(number))
 }
 
+// A web-paired account is linked once WhatsApp has issued `me` (pair-success), even if
+// Baileys never flips `registered`. Checking only `registered` made finished links look
+// half-done, so the cleanup code deleted them right after the phone accepted the code.
+export const zukoIsLinked = (creds) => !!(creds && (creds.registered || creds.me?.id))
+
 export async function zukoIsRegistered(number) {
   try {
     if (pool) {
       const { rows } = await pool.query("select value from zuko_auth where session=$1 and key='creds'", [number])
-      return !!(rows[0] && JSON.parse(rows[0].value).registered)
+      return !!(rows[0] && zukoIsLinked(JSON.parse(rows[0].value)))
     }
-    return !!JSON.parse(fs.readFileSync(path.join(fileDir(number), 'creds.json'), 'utf8')).registered
+    return zukoIsLinked(JSON.parse(fs.readFileSync(path.join(fileDir(number), 'creds.json'), 'utf8')))
   } catch { return false }
 }
 
