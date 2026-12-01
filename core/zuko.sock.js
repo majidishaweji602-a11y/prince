@@ -188,8 +188,9 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   const { state, saveCreds } = await zukoAuth(number)
 
-  let version
-  try { ({ version } = await zukoLatestVersion()) } catch { /* use the fork's default */ }
+  // TEST: do NOT override the WhatsApp version. Use the version built into the installed Baileys.
+  // (Fetching "latest" from GitHub can break pairing when it is newer than this Baileys release.)
+  const version = undefined
 
   const session = live || { number, startedAt: Date.now(), retries: 0 }
   session.closed = false
@@ -223,6 +224,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
     if (session.sock !== sock) return // a newer socket replaced this one
+    if (connection) zukoLog.info(`[pair-debug] ${number} connection=${connection}${lastDisconnect ? ' code=' + (lastDisconnect.error?.output?.statusCode ?? 'n/a') + ' why=' + (lastDisconnect.error?.message || 'n/a') : ''}`)
 
     if (connection === 'open') {
       session.opened = true
