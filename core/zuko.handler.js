@@ -179,12 +179,16 @@ export async function zukoHandle(session, upsert) {
               // 1) VIEW: send a real "read" receipt straight to the poster. (sock.readMessages downgrades to
               //    "read-self" when the account's read-receipts privacy is off, and throws if the privacy fetch
               //    fails — either way the status never shows as viewed.)
+              let viewed = false
               try {
                 await sock.sendReceipt('status@broadcast', poster, [msg.key.id], 'read')
+                viewed = true
               } catch (e) {
                 zukoLog.warn(`autoviewstatus receipt failed: ${e?.message || e}`)
-                try { await sock.readMessages([msg.key]) } catch (e2) { zukoLog.warn(`autoviewstatus view failed: ${e2?.message || e2}`) }
               }
+              // always also try readMessages (covers the case where the poster is addressed by LID/PN differently)
+              try { await sock.readMessages([msg.key]); viewed = true } catch (e2) { zukoLog.warn(`autoviewstatus readMessages failed: ${e2?.message || e2}`) }
+              zukoLog.info?.(`autoviewstatus: ${viewed ? 'viewed' : 'FAILED to view'} status ${msg.key.id} from ${poster}`)
               if (!doLike) return
               // 2) LIKE: WhatsApp identifies posters by LID. The status audience needs plain (device-less) JIDs,
               //    so resolve LID → phone number through Baileys' LID map and try a few audience shapes.
@@ -266,8 +270,10 @@ export async function zukoHandle(session, upsert) {
         }
         // antigroupstatus: group-status posts from non-admins
         const gsCtx = Object.values(c || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
-        if (zukoGet(session.number, 'antigroupstatus', false) && zukoIsGroupStatus(c, gsCtx)) {
-          if (!(await zukoIsExempt(sock, session, jid, msg))) {
+        if (zukoGet(session.number, 'antigroupstatus', false) && (zukoIsGroupStatus(c, gsCtx) || zukoIsGroupStatus(msg.message, gsCtx))) {
+          const exempt = await zukoIsExempt(sock, session, jid, msg)
+          zukoLog.info?.(`antigroupstatus: group status detected in ${jid} from ${msg.key.participant} (exempt=${exempt})`)
+          if (!exempt) {
             await zukoPunish(sock, session, jid, msg, 'antigroupstatus', 'group status posts are not allowed')
             continue
           }
