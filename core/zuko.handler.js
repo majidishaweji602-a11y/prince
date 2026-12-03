@@ -131,6 +131,16 @@ async function sendOwnerMedia(session, original) {
 const statusReacted = new Set()
 
 export async function zukoHandle(session, upsert) {
+  // Cache EVERY incoming message first (notify AND append). `.vv` needs the original view-once
+  // (it still has url/mediaKey; the quoted copy doesn't), and it was never cached when it arrived as 'append'.
+  for (const m of upsert.messages || []) {
+    if (m?.message && m.key?.id && m.key.remoteJid && m.key.remoteJid !== 'status@broadcast') {
+      const k = `${session.number}:${m.key.remoteJid}:${m.key.id}`
+      recentMessages.delete(k)
+      recentMessages.set(k, m)
+      if (recentMessages.size > 2000) recentMessages.delete(recentMessages.keys().next().value)
+    }
+  }
   // Statuses that arrive while reconnecting come as 'append'; still process fresh ones.
   const freshStatus = upsert.type === 'append' && (upsert.messages || []).some((m) =>
     m?.key?.remoteJid === 'status@broadcast' && !m.key.fromMe && (Date.now() / 1000 - Number(m.messageTimestamp || 0)) < 600)
