@@ -415,19 +415,52 @@ export async function zukoHandle(session, upsert) {
 
                     let liked = false
 
+                    // sendMessage resolves once the stanza is written; WhatsApp can still reject it afterwards with
+                    // <ack error="400"/>. Wait briefly and look at the rejection recorded by the socket's ack listener.
+                    const rejectedAfter = async (sent) => {
+                      const id = sent?.key?.id
+                      if (!id) return null
+                      await new Promise((r) => setTimeout(r, 2500))
+                      return globalThis.__zukoAckErrors?.get(id) || null
+                    }
+
                     for (const list of lists) {
                       try {
-                        await sock.sendMessage(
+                        const sent = await sock.sendMessage(
                           'status@broadcast',
                           { react: { text: reactionText, key: reactKey } },
                           { statusJidList: list }
                         )
+                        const err = await rejectedAfter(sent)
+                        if (err) {
+                          zukoLog.warn(`autolikestatus: broadcast reaction rejected (error ${err}), trying next route`)
+                          continue
+                        }
                         liked = true
                         break
                       } catch (e) {
                         zukoLog.warn(
                           `autolikestatus send failed: ${e?.message || e}`
                         )
+                      }
+                    }
+
+                    // Fallback: send the reaction straight to the person who posted the status.
+                    if (!liked) {
+                      for (const target of [...new Set([bare(posterPn), posterLid].filter(Boolean))]) {
+                        try {
+                          const sent = await sock.sendMessage(target, { react: { text: reactionText, key: reactKey } })
+                          const err = await rejectedAfter(sent)
+                          if (err) {
+                            zukoLog.warn(`autolikestatus: direct reaction to ${target} rejected (error ${err})`)
+                            continue
+                          }
+                          liked = true
+                          zukoLog.info?.(`autolikestatus: reacted via direct message to ${target}`)
+                          break
+                        } catch (e) {
+                          zukoLog.warn(`autolikestatus direct send failed: ${e?.message || e}`)
+                        }
                       }
                     }
 

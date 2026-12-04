@@ -325,6 +325,12 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   try {
     sock.ws?.on?.('CB:ack', (node) => {
       const a = node?.attrs || {}
+      if (a.error && a.id) {
+        // remember rejections by message id so callers (e.g. status like) can detect them and fall back
+        const errs = (globalThis.__zukoAckErrors ||= new Map())
+        errs.set(a.id, String(a.error))
+        if (errs.size > 500) errs.delete(errs.keys().next().value)
+      }
       if (a.error) zukoLog.warn(`WhatsApp rejected ${a.class || 'stanza'} id=${a.id || '?'} error=${a.error}${a.from ? ` from=${a.from}` : ''}`)
     })
   } catch {}
