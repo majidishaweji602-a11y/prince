@@ -24,8 +24,8 @@ export default {
     zukoSet(ns, 'antidelete', next)
     const mode = zukoGet(ns, 'antidelete:mode', 'chat')
     await zuko.reply(
-      `🛡️ antidelete is now ${next ? 'ON' : 'OFF'}${next ? ` (mode: ${mode === 'chat' ? 'chat' : 'DM'})` : ''}\\n\\n` +
-      '• .antidelete on|off\\n• .antidelete chat — re-post in the same chat (default)\\n• .antidelete dm — send to your DM'
+      `🛡️ antidelete is now ${next ? 'ON' : 'OFF'}${next ? ` (mode: ${mode === 'chat' ? 'chat' : 'DM'})` : ''}\n\n` +
+      '• .antidelete on|off\n• .antidelete chat — re-post in the same chat (default)\n• .antidelete dm — send to your DM'
     )
   }
 }
