@@ -61,18 +61,29 @@ const recentMessages = globalThis.__zukoRecentMessages ??= new Map()
 // second index by message id only: a delete notice can name the chat as LID or PN, so the chat-keyed lookup can miss
 const recentById = globalThis.__zukoRecentById ??= new Map()
 const handledRevokes = new Set()
+const pendingRevokes = new Set()
 
-/** antidelete: copy a deleted message to the owner's DM. Safe to call from both the upsert and messages.update paths. */
+/** antidelete: copy a deleted message to the owner's DM. Safe to call from both event paths. */
 export async function zukoHandleRevoke(session, oldKey) {
   if (!oldKey?.id || !zukoGet(session.number, 'antidelete', false)) return
   const dk = `${session.number}:${oldKey.id}`
-  if (handledRevokes.has(dk)) return
+  if (handledRevokes.has(dk) || pendingRevokes.has(dk)) return
   const cached = recentMessages.get(`${session.number}:${oldKey.remoteJid}:${oldKey.id}`) || recentById.get(dk)
-  if (!cached) { zukoLog.info?.(`antidelete: ${oldKey.id} deleted but it was not in cache (arrived before the bot started?)`); return }
-  if (cached.key?.fromMe) return // the owner deleting their own message is not interesting
-  handledRevokes.add(dk)
-  if (handledRevokes.size > 2000) handledRevokes.delete(handledRevokes.values().next().value)
-  await sendDeletedCopy(session, cached, oldKey)
+  if (!cached) {
+    zukoLog.info?.(`antidelete: ${oldKey.id} deleted but it was not in cache (arrived before the bot started?)`)
+    return
+  }
+  if (cached.key?.fromMe) return
+  pendingRevokes.add(dk)
+  try {
+    const delivered = await sendDeletedCopy(session, cached, oldKey)
+    if (delivered) {
+      handledRevokes.add(dk)
+      if (handledRevokes.size > 2000) handledRevokes.delete(handledRevokes.values().next().value)
+    }
+  } finally {
+    pendingRevokes.delete(dk)
+  }
 }
 
 /** Antidelete delivery: same chat by default; use .antidelete dm for owner DM. */
@@ -81,16 +92,24 @@ async function sendDeletedCopy(session, original, oldKey) {
   const mode = zukoGet(session.number, 'antidelete:mode', 'chat')
   const chatJid = original?.key?.remoteJid || oldKey?.remoteJid
   const dest = mode === 'dm' ? `${session.number}@s.whatsapp.net` : chatJid
-  if (!dest) return
+  if (!dest) return false
+
+  const content = original?.message || {}
+  const m = unwrapViewOnce(content)
+  const t = mediaType(m)
+  const sender = original?.key?.participantAlt || original?.key?.participant || original?.key?.remoteJid || 'unknown'
+  const body = m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || ''
+  const header = `🗑️ Deleted message\\nFrom: ${sender}`
   try {
-    const content = original?.message || {}
-    const m = content.ephemeralMessage?.message || content.viewOnceMessageV2?.message || content.viewOnceMessage?.message || content
-    const t = mediaType(m)
-    const sender = original?.key?.participantAlt || original?.key?.participant || original?.key?.remoteJid || 'unknown'
-    const text = m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || ''
-    const header = `🗑️ Deleted message\\nFrom: ${sender}`
-    await sock.sendMessage(dest, { text: text ? `${header}\\n\\n${text}` : header })
-    if (t) {
+    await sock.sendMessage(dest, { text: body ? `${header}\\n\\n${body}` : header })
+  } catch (e) {
+    zukoLog.warn(`antidelete text delivery failed: ${e?.message || e}`)
+    return false
+  }
+
+  // A failed media download must not lose the text copy or cause duplicate text on retry.
+  if (t) {
+    try {
       const { downloadContentFromMessage } = await import('@rennzsync/baileys')
       const stream = await downloadContentFromMessage(m[t], t.replace('Message', '').toLowerCase())
       const chunks = []
@@ -102,8 +121,11 @@ async function sendDeletedCopy(session, original, oldKey) {
         t === 'stickerMessage' ? { sticker: buffer } :
         { document: buffer, mimetype: m[t].mimetype, fileName: m[t].fileName || 'deleted-media' }
       await sock.sendMessage(dest, payload)
+    } catch (e) {
+      zukoLog.warn(`antidelete media recovery failed: ${e?.message || e}`)
     }
-  } catch (e) { zukoLog.warn(`antidelete delivery failed: ${e.message}`) }
+  }
+  return true
 }
 
 const mediaType = (m) => m && Object.keys(m).find(k => /^(image|video|audio|sticker|document)Message$/.test(k))
