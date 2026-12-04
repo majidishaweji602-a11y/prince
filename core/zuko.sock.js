@@ -8,7 +8,7 @@ import {
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAuth, zukoIsRegistered, zukoIsLinked, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
 import { zukoHub } from './zuko.hub.js'
-import { zukoHandle } from './zuko.handler.js'
+import { zukoHandle, zukoHandleRevoke } from './zuko.handler.js'
 import { zukoFollowChannels, zukoAutoJoinGroups } from './zuko.newsletter.js'
 import { zukoSleep, zukoLog } from '../lib/zuko.utils.js'
 import { zukoGet, zukoSet } from '../lib/zuko.store.js'
@@ -213,12 +213,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
     ...(version ? { version } : {}),
     logger,
     printQRInTerminal: false,
-    // Default: linked as a web/desktop companion. WhatsApp only delivers the media of VIEW-ONCE messages to
-    // companions that identify as Android (Baileys PR #2201). Opt in with WA_BROWSER=android (experimental:
-    // pair the number again after switching, and try it on a spare account first).
-    browser: String(process.env.WA_BROWSER || '').toLowerCase() === 'android'
-      ? ZukoBrowsers.android('Chrome')
-      : ZukoBrowsers.ubuntu('Chrome'),
+    browser: ZukoBrowsers.ubuntu('Chrome'),
     auth: { creds: state.creds, keys: zukoKeyStore(state.keys, logger) },
     markOnlineOnConnect: false,
     syncFullHistory: false,
@@ -320,20 +315,13 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   sock.ev.on('messages.upsert', ({ messages = [] }) => { for (const m of messages) zukoRemember(m) })
   sock.ev.on('messages.upsert', (upsert) => zukoHandle(session, upsert))
-
-  // WhatsApp answers rejected stanzas with <ack error="..."/>. Log them (e.g. 479 on status read receipts).
-  try {
-    sock.ws?.on?.('CB:ack', (node) => {
-      const a = node?.attrs || {}
-      if (a.error && a.id) {
-        // remember rejections by message id so callers (e.g. status like) can detect them and fall back
-        const errs = (globalThis.__zukoAckErrors ||= new Map())
-        errs.set(a.id, String(a.error))
-        if (errs.size > 500) errs.delete(errs.keys().next().value)
-      }
-      if (a.error) zukoLog.warn(`WhatsApp rejected ${a.class || 'stanza'} id=${a.id || '?'} error=${a.error}${a.from ? ` from=${a.from}` : ''}`)
-    })
-  } catch {}
+  // antidelete backup: Baileys reports a delete-for-everyone as a messages.update (REVOKE stub) too
+  sock.ev.on('messages.update', (updates = []) => {
+    for (const u of updates) {
+      const st = u?.update?.messageStubType
+      if (st === 1 || st === 'REVOKE' || u?.update?.message === null) zukoHandleRevoke(session, u.key).catch((e) => zukoLog.warn(`antidelete update: ${e?.message || e}`))
+    }
+  })
 
   // Reject incoming calls when anticall is enabled for this linked account.
   sock.ev.on('call', async (calls = []) => {
