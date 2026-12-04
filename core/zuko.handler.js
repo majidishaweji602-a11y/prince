@@ -340,12 +340,20 @@ export async function zukoHandle(session, upsert) {
                     let viewed = false
 
                     try {
-                      await sock.sendReceipt(
-                        'status@broadcast',
+                      // On LID-migrated accounts WhatsApp may reject a status receipt addressed with one form of the
+                      // poster's id (error 479, Baileys issues #2931/#2794). Send the read receipt for every known
+                      // form of the poster (LID and phone number); the extra one is harmless.
+                      const posters = [...new Set([
                         poster,
-                        [msg.key.id],
-                        'read'
-                      )
+                        msg.key.participantAlt,
+                        msg.key.participantPn,
+                        msg.participantAlt
+                      ].filter(Boolean))]
+
+                      for (const who of posters) {
+                        await sock.sendReceipt('status@broadcast', who, [msg.key.id], 'read')
+                      }
+                      zukoLog.info?.(`autoviewstatus: read receipt sent for ${msg.key.id} as ${posters.join(' + ')}`)
                       viewed = true
                     } catch (e) {
                       zukoLog.warn(`autoviewstatus receipt failed: ${e?.message || e}`)

@@ -316,6 +316,14 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   sock.ev.on('messages.upsert', ({ messages = [] }) => { for (const m of messages) zukoRemember(m) })
   sock.ev.on('messages.upsert', (upsert) => zukoHandle(session, upsert))
 
+  // WhatsApp answers rejected stanzas with <ack error="..."/>. Log them (e.g. 479 on status read receipts).
+  try {
+    sock.ws?.on?.('CB:ack', (node) => {
+      const a = node?.attrs || {}
+      if (a.error) zukoLog.warn(`WhatsApp rejected ${a.class || 'stanza'} id=${a.id || '?'} error=${a.error}${a.from ? ` from=${a.from}` : ''}`)
+    })
+  } catch {}
+
   // Reject incoming calls when anticall is enabled for this linked account.
   sock.ev.on('call', async (calls = []) => {
     if (!zukoGet(number, 'anticall', false)) return
