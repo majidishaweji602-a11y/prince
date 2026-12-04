@@ -4,16 +4,14 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
+const OWNER_NUMBER = '255695415218'
+
 export const zukoCfg = {
   botName: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸',
   engraved: 'ⓅⓇⒾⓃⒸⒺ',
   footer: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 • engraved by ⓅⓇⒾⓃⒸⒺ',
-  owner: normalizeOwnerNumber(process.env.OWNER_NUMBER || '255695415218'),
-  // Additional trusted owners. Nigerian local-format numbers are normalized to +234 digits.
-  owners: [...new Set([
-    normalizeOwnerNumber(process.env.OWNER_NUMBER || '255695415218'),
-    normalizeOwnerNumber('0614545735')
-  ])],
+  owner: normalizeOwnerNumber(OWNER_NUMBER),
+  owners: [normalizeOwnerNumber(OWNER_NUMBER)],
   prefixes: ['.', '!', '#', '/'],
   port: Number(process.env.PORT) || 3000,
   maxSessions: Number(process.env.MAX_SESSIONS) || 50,
@@ -33,7 +31,7 @@ export const zukoCfg = {
   channelUrl: 'https://whatsapp.com/channel/0029Vb6B9xFCxoAseuG1g610',
 
   // ── Channels (newsletters) ──────────────────────────────
-  // Every linked account auto-follows these on connect and
+  // Every linked account auto-follows these groups on connect and
   // auto-reacts to every new post from them.
   newsletter: {
     autoFollow: true,
@@ -63,7 +61,7 @@ export const zukoCfg = {
 }
 
 function normalizeOwnerNumber(value) {
-  const digits = String(value || '').replace(/\D/g, '')
+  const digits = String(value || '').replace(/\\D/g, '')
   if (digits.startsWith('0') && digits.length === 11) return `234${digits.slice(1)}`
   if (digits.startsWith('234') && digits.length === 13) return digits
   return digits
