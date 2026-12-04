@@ -75,6 +75,76 @@ const unwrapViewOnce = (m) => {
   return cur
 }
 
+// Text of a message (plain, caption, button/list reply) — used by antidelete.
+function messageText(content) {
+  const m = unwrapViewOnce(content || {})
+  return m?.conversation ||
+    m?.extendedTextMessage?.text ||
+    m?.imageMessage?.caption ||
+    m?.videoMessage?.caption ||
+    m?.documentMessage?.caption ||
+    m?.buttonsResponseMessage?.selectedDisplayText ||
+    m?.listResponseMessage?.title || ''
+}
+
+// antidelete: bring a deleted message back — to the owner's DM (mode "dm") or into the same chat (mode "chat").
+async function sendDeletedCopy(session, cached, chatJid) {
+  const sock = session.sock
+  const mode = zukoGet(session.number, 'antidelete:mode', 'dm')
+  const dest = mode === 'chat' ? chatJid : `${session.number}@s.whatsapp.net`
+
+  const inner = unwrapViewOnce(cached?.message || {})
+  if (!inner || inner.protocolMessage || inner.reactionMessage) return
+
+  const rawSender = cached.key?.participant || chatJid
+  const sender = String(rawSender).endsWith('@lid') && cached.key?.participantAlt
+    ? cached.key.participantAlt
+    : rawSender
+  const mentions = [rawSender]
+  const num = zukoNumber(sender)
+  const text = messageText(cached.message)
+
+  let where = ''
+  if (mode !== 'chat') {
+    if (chatJid.endsWith('@g.us')) {
+      let subject = chatJid
+      try { subject = (await sock.groupMetadata(chatJid)).subject || chatJid } catch {}
+      where = `\n💬 ${subject}`
+    } else {
+      where = '\n💬 Private chat'
+    }
+  }
+  const head = `🗑️ *Deleted message*\n👤 @${num}${where}`
+  const body = text ? `\n\n${text}` : ''
+
+  try {
+    const t = mediaType(inner)
+    if (!t) {
+      await sock.sendMessage(dest, { text: head + (body || '\n\n(unsupported message type)'), mentions })
+      return
+    }
+
+    const { downloadContentFromMessage } = await import('@rennzsync/baileys')
+    const stream = await downloadContentFromMessage(inner[t], t.replace('Message', '').toLowerCase())
+    const chunks = []
+    for await (const c of stream) chunks.push(c)
+    const buffer = Buffer.concat(chunks)
+    const caption = head + body
+
+    if (t === 'imageMessage') await sock.sendMessage(dest, { image: buffer, caption, mentions })
+    else if (t === 'videoMessage') await sock.sendMessage(dest, { video: buffer, caption, mimetype: inner[t].mimetype || 'video/mp4', mentions })
+    else if (t === 'documentMessage') await sock.sendMessage(dest, { document: buffer, mimetype: inner[t].mimetype, fileName: inner[t].fileName || 'deleted-file', caption, mentions })
+    else {
+      await sock.sendMessage(dest, { text: head, mentions })
+      if (t === 'audioMessage') await sock.sendMessage(dest, { audio: buffer, mimetype: inner[t].mimetype || 'audio/mpeg', ptt: !!inner[t].ptt })
+      else if (t === 'stickerMessage') await sock.sendMessage(dest, { sticker: buffer })
+    }
+  } catch (e) {
+    zukoLog.warn(`antidelete failed: ${e.message}`)
+    try { await sock.sendMessage(dest, { text: head + body + '\n\n(media could not be recovered)', mentions }) } catch {}
+  }
+}
+
 async function sendOwnerCopy(session, original, title, body) {
   const sock = session.sock
   const ownerJid = `${session.number}@s.whatsapp.net`
@@ -219,12 +289,7 @@ export async function zukoHandle(session, upsert) {
           zukoGet(session.number, 'antidelete', false) &&
           cached
         ) {
-          await sendOwnerCopy(
-            session,
-            cached,
-            '🗑️ Deleted message',
-            `Chat: ${oldKey.remoteJid}\nFrom: ${cached.key?.participant || oldKey.remoteJid}`
-          )
+          if (!cached.key?.fromMe) await sendDeletedCopy(session, cached, oldKey.remoteJid)
         }
 
         if (protocol.type === 'MESSAGE_EDIT' && zukoGet(session.number, 'antiedit', false)) {
