@@ -241,7 +241,8 @@ export async function zukoHandle(session, upsert) {
         const both = zukoGet(session.number, 'autostatusreact', false)
         const doLike = both || zukoGet(session.number, 'autolikestatus', false)
         const doView = doLike || zukoGet(session.number, 'autoviewstatus', false)
-        const poster = msg.key.participant || msg.participant
+        const poster = msg.key.participant || msg.participant || msg.key.participantAlt || msg.key.participantPn
+        zukoLog.info?.(`status seen: id=${msg.key.id} from=${poster || 'UNKNOWN'} fromMe=${!!msg.key.fromMe} view=${doView} like=${doLike} type=${upsert.type}`)
 
         if (doView && !msg.key.fromMe && msg.key.id && poster) {
           const dedupe = `${session.number}:${msg.key.id}`
@@ -654,6 +655,7 @@ export async function zukoHandle(session, upsert) {
       }
 
       const [name, ...args] = commandText.split(/\s+/)
+      zukoLog.info?.(`cmd: "${name}" known=${zukoHub.commands.has(name?.toLowerCase())} fromMe=${!!msg.key.fromMe} jid=${jid}`)
       const cmd = zukoHub.commands.get(name?.toLowerCase())
       if (!cmd) continue
 
