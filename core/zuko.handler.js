@@ -63,6 +63,15 @@ const recentById = globalThis.__zukoRecentById ??= new Map()
 const handledRevokes = new Set()
 const pendingRevokes = new Set()
 
+function rememberRecentMessage(session, msg) {
+  if (!msg?.key?.id || !msg.message || msg.message.protocolMessage) return
+  const ns = session.number
+  recentMessages.set(`${ns}:${msg.key.remoteJid}:${msg.key.id}`, msg)
+  recentById.set(`${ns}:${msg.key.id}`, msg)
+  if (recentById.size > 4000) recentById.delete(recentById.keys().next().value)
+  if (recentMessages.size > 4000) recentMessages.delete(recentMessages.keys().next().value)
+}
+
 /** antidelete: copy a deleted message to the owner's DM. Safe to call from both event paths. */
 export async function zukoHandleRevoke(session, oldKey) {
   if (!oldKey?.id || !zukoGet(session.number, 'antidelete', false)) return
@@ -204,7 +213,12 @@ export async function zukoHandle(session, upsert) {
   // Statuses that arrive while reconnecting come as 'append'; still process fresh ones.
   const freshStatus = upsert.type === 'append' && (upsert.messages || []).some((m) =>
     m?.key?.remoteJid === 'status@broadcast' && !m.key.fromMe && (Date.now() / 1000 - Number(m.messageTimestamp || 0)) < 600)
-  if (upsert.type !== 'notify' && !freshStatus) return
+  // Cache append/history messages too: Baileys can deliver a message in an offline
+  // batch first, then emit its revoke later through messages.update.
+  if (upsert.type !== 'notify' && !freshStatus) {
+    for (const msg of upsert.messages || []) rememberRecentMessage(session, msg)
+    return
+  }
   const { sock } = session
 
   for (const msg of upsert.messages || []) {
@@ -300,11 +314,7 @@ export async function zukoHandle(session, upsert) {
         continue
       }
 
-      const cacheKey = `${session.number}:${jid}:${msg.key.id}`
-      recentMessages.set(cacheKey, msg)
-      recentById.set(`${session.number}:${msg.key.id}`, msg)
-      if (recentById.size > 2000) recentById.delete(recentById.keys().next().value)
-      if (recentMessages.size > 2000) recentMessages.delete(recentMessages.keys().next().value)
+      rememberRecentMessage(session, msg)
       if (zukoGet(session.number, 'autoread', false) && !msg.key.fromMe) {
         try { await sock.readMessages([msg.key]) } catch {}
       }
