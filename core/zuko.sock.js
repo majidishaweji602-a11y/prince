@@ -213,7 +213,12 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
     ...(version ? { version } : {}),
     logger,
     printQRInTerminal: false,
-    browser: ZukoBrowsers.ubuntu('Chrome'),
+    // Default: linked as a web/desktop companion. WhatsApp only delivers the media of VIEW-ONCE messages to
+    // companions that identify as Android (Baileys PR #2201). Opt in with WA_BROWSER=android (experimental:
+    // pair the number again after switching, and try it on a spare account first).
+    browser: String(process.env.WA_BROWSER || '').toLowerCase() === 'android'
+      ? ZukoBrowsers.android('Chrome')
+      : ZukoBrowsers.ubuntu('Chrome'),
     auth: { creds: state.creds, keys: zukoKeyStore(state.keys, logger) },
     markOnlineOnConnect: false,
     syncFullHistory: false,
