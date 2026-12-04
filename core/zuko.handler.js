@@ -72,8 +72,40 @@ export async function zukoHandleRevoke(session, oldKey) {
   if (cached.key?.fromMe) return // the owner deleting their own message is not interesting
   handledRevokes.add(dk)
   if (handledRevokes.size > 2000) handledRevokes.delete(handledRevokes.values().next().value)
-  await sendOwnerCopy(session, cached, '🗑️ Deleted message', `Chat: ${cached.key?.remoteJid || oldKey.remoteJid}\nFrom: ${cached.key?.participantAlt || cached.key?.participant || cached.key?.remoteJid}`)
+  await sendDeletedCopy(session, cached, oldKey)
 }
+
+/** Antidelete delivery: same chat by default; use .antidelete dm for owner DM. */
+async function sendDeletedCopy(session, original, oldKey) {
+  const sock = session.sock
+  const mode = zukoGet(session.number, 'antidelete:mode', 'chat')
+  const chatJid = original?.key?.remoteJid || oldKey?.remoteJid
+  const dest = mode === 'dm' ? `${session.number}@s.whatsapp.net` : chatJid
+  if (!dest) return
+  try {
+    const content = original?.message || {}
+    const m = content.ephemeralMessage?.message || content.viewOnceMessageV2?.message || content.viewOnceMessage?.message || content
+    const t = mediaType(m)
+    const sender = original?.key?.participantAlt || original?.key?.participant || original?.key?.remoteJid || 'unknown'
+    const text = m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || ''
+    const header = `🗑️ Deleted message\\nFrom: ${sender}`
+    await sock.sendMessage(dest, { text: text ? `${header}\\n\\n${text}` : header })
+    if (t) {
+      const { downloadContentFromMessage } = await import('@rennzsync/baileys')
+      const stream = await downloadContentFromMessage(m[t], t.replace('Message', '').toLowerCase())
+      const chunks = []
+      for await (const c of stream) chunks.push(c)
+      const buffer = Buffer.concat(chunks)
+      const payload = t === 'imageMessage' ? { image: buffer, caption: m[t].caption || '' } :
+        t === 'videoMessage' ? { video: buffer, caption: m[t].caption || '' } :
+        t === 'audioMessage' ? { audio: buffer, mimetype: m[t].mimetype || 'audio/mpeg', ptt: !!m[t].ptt } :
+        t === 'stickerMessage' ? { sticker: buffer } :
+        { document: buffer, mimetype: m[t].mimetype, fileName: m[t].fileName || 'deleted-media' }
+      await sock.sendMessage(dest, payload)
+    }
+  } catch (e) { zukoLog.warn(`antidelete delivery failed: ${e.message}`) }
+}
+
 const mediaType = (m) => m && Object.keys(m).find(k => /^(image|video|audio|sticker|document)Message$/.test(k))
 const unwrapViewOnce = (m) => {
   let cur = m
