@@ -90,7 +90,7 @@ function messageText(content) {
 // antidelete: bring a deleted message back — to the owner's DM (mode "dm") or into the same chat (mode "chat").
 async function sendDeletedCopy(session, cached, chatJid) {
   const sock = session.sock
-  const mode = zukoGet(session.number, 'antidelete:mode', 'dm')
+  const mode = zukoGet(session.number, 'antidelete:mode', 'chat') // same default the .antidelete command shows
   const dest = mode === 'chat' ? chatJid : `${session.number}@s.whatsapp.net`
 
   const inner = unwrapViewOnce(cached?.message || {})
@@ -281,15 +281,23 @@ export async function zukoHandle(session, upsert) {
         protocol.type === 14
       )) {
         const oldKey = protocol.key
-        const cacheKey = `${session.number}:${oldKey.remoteJid}:${oldKey.id}`
-        const cached = recentMessages.get(cacheKey)
+        // WhatsApp sometimes omits protocol.key.remoteJid, or sends the phone-number form while the chat was cached
+        // under its LID (private chats). Try every chat id we know, then fall back to a lookup by message id.
+        const tryChats = [...new Set([oldKey.remoteJid, jid, msg.key.remoteJidAlt, oldKey.remoteJidAlt].filter(Boolean))]
+        let cached
+        for (const c of tryChats) { cached = recentMessages.get(`${session.number}:${c}:${oldKey.id}`); if (cached) break }
+        if (!cached && oldKey.id) {
+          const prefix = `${session.number}:`, suffix = `:${oldKey.id}`
+          for (const k of recentMessages.keys()) { if (k.startsWith(prefix) && k.endsWith(suffix)) { cached = recentMessages.get(k); break } }
+        }
+        const deletedChat = cached?.key?.remoteJid || oldKey.remoteJid || jid
 
         if (
           (protocol.type === 'REVOKE' || protocol.type === 0) &&
           zukoGet(session.number, 'antidelete', false) &&
           cached
         ) {
-          if (!cached.key?.fromMe) await sendDeletedCopy(session, cached, oldKey.remoteJid)
+          if (!cached.key?.fromMe) await sendDeletedCopy(session, cached, deletedChat)
         }
 
         if (protocol.type === 'MESSAGE_EDIT' && zukoGet(session.number, 'antiedit', false)) {
