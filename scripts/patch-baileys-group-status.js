@@ -1,19 +1,20 @@
 // Applies the missing group-status stanza route to the installed RennZSync Baileys build.
-// This is deliberately strict: if upstream changes its handler layout, fail installation
-// instead of silently running antigroupstatus without receiving those status posts.
+// Fail loudly if upstream changes its receive-handler layout.
 import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 
 const require = createRequire(import.meta.url)
-let packageJson
+let entry
 try {
-  packageJson = require.resolve('@rennzsync/baileys/package.json')
+  entry = require.resolve('@rennzsync/baileys')
 } catch {
   console.log('[group-status patch] @rennzsync/baileys not installed; skipping.')
   process.exit(0)
 }
 
-const target = packageJson.replace(/package\.json$/, 'lib/Socket/messages-recv.js')
+const packageRoot = dirname(dirname(entry))
+const target = join(packageRoot, 'lib', 'Socket', 'messages-recv.js')
 let source
 try {
   source = await readFile(target, 'utf8')
