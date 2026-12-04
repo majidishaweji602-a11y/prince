@@ -1,4 +1,3 @@
-
 {
   "name": "nexus-md",
   "version": "1.0.0",
@@ -8,7 +7,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "check": "node --check index.js && for f in core/*.js commands/*.js lib/*.js config/*.js; do node --check \"$f\" || exit 1; done"
+    "check": "node --check index.js && for f in core/*.js commands/*.js lib/*.js config/*.js; do node --check \"$f\" || exit 1; done",
+    "postinstall": "node scripts/patch-baileys.cjs"
   },
   "engines": {
     "node": ">=20.0.0"
