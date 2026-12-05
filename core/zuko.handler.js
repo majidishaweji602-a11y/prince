@@ -312,15 +312,15 @@ export async function zukoHandle(session, upsert) {
               //    so resolve LID → phone number through Baileys' LID map and try a few audience shapes.
               const bare = (j) => (j ? `${String(j).split('@')[0].split(':')[0]}@${String(j).split('@')[1] || 's.whatsapp.net'}` : null)
               const own = `${session.number}@s.whatsapp.net`
-              let posterPn = [msg.key.participantAlt, poster].find((j) => j && j.endsWith('@s.whatsapp.net'))
-              if (!posterPn && poster.endsWith('@lid')) {
-                try { posterPn = await sock.signalRepository?.lidMapping?.getPNForLID?.(poster) } catch {}
+              let likePosterPn = [msg.key.participantAlt, poster].find((j) => j && j.endsWith('@s.whatsapp.net'))
+              if (!likePosterPn && poster.endsWith('@lid')) {
+                try { likePosterPn = await sock.signalRepository?.lidMapping?.getPNForLID?.(poster) } catch {}
               }
               const posterLid = poster.endsWith('@lid') ? poster : null
               const ownLid = bare(sock.user?.lid)
               const lists = [
-                [bare(posterPn), own],
-                [bare(posterPn), bare(posterLid), own, ownLid],
+                [bare(likePosterPn), own],
+                [bare(likePosterPn), bare(posterLid), own, ownLid],
                 [bare(posterLid), ownLid, own]
               ].map((l) => [...new Set(l.filter(Boolean))]).filter((l) => l.length > 1)
               const reactKey = { remoteJid: 'status@broadcast', id: msg.key.id, participant: poster, fromMe: false }
