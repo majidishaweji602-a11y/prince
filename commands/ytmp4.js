@@ -1,6 +1,6 @@
 // ⟦ZUKO⟧ .ytmp4 — YouTube video downloader
 // Downloads videos the requester owns or is authorized to download.
-import { ytSearch, isYoutubeUrl, resolveYoutube, downloadBuffer } from '../lib/ytMedia.js'
+import { ytSearch, isYoutubeUrl, resolveYoutube, downloadBuffer, newistyVideoDownload } from '../lib/ytMedia.js'
 import { ytdlpMedia } from '../lib/ytdlp.js'
 
 const MAX_BYTES = 64 * 1024 * 1024
@@ -21,6 +21,13 @@ async function downloadVideo(item) {
     return { buf, title: resolved.title || item.title, source: resolved.source || 'YouTube provider' }
   } catch (error) {
     errors.push(`API: ${String(error?.message || error).slice(0, 180)}`)
+  }
+
+  try {
+    const media = await newistyVideoDownload(item.url, MAX_BYTES)
+    return { buf: media.buf, title: media.title || item.title, source: media.source || 'Newisty' }
+  } catch (error) {
+    errors.push(`Newisty: ${String(error?.message || error).slice(0, 180)}`)
   }
 
   try {
