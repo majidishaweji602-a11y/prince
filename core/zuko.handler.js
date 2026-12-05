@@ -276,6 +276,7 @@ export async function zukoHandle(session, upsert) {
         // Prefer that PN for the status receipt participant when available.
         const posterPn = [
           msg.key.participantAlt,
+          msg.key.remoteJidAlt,
           msg.participantAlt,
           msg.senderRemoteJidAlt
         ].find((jid) => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net'))
