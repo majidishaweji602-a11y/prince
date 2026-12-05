@@ -261,3 +261,4 @@ export function zukoServe() {
 
   app.listen(zukoCfg.port, () => zukoLog.ok(`web pair panel on port ${zukoCfg.port} → /webpair`))
   return app
+}
