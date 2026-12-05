@@ -69,8 +69,9 @@ export default {
       zukoSet(number, 'scheduledMessages', tasks.filter((_, k) => k !== i))
       return z.reply('🗑️ Scheduled message cancelled.')
     }
-    const at = parseWhen(z.args[0])
-    const text = z.args.slice(1).join(' ').trim()
+    const dateAndTime = /^\\d{4}-\\d{2}-\\d{2}$/.test(z.args[0] || '') && /^\\d{2}:\\d{2}$/.test(z.args[1] || '')
+    const at = parseWhen(dateAndTime ? z.args[0] + ' ' + z.args[1] : z.args[0])
+    const text = z.args.slice(dateAndTime ? 2 : 1).join(' ').trim()
     if (!at || !text) return z.reply(
       '🗓️ *Schedule a message*\n\n' +
       '• .schedule 30m Habari za jioni\n' +
