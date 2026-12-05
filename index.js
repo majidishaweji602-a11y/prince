@@ -5,7 +5,7 @@ import { zukoHub, ZUKO_SIG } from './core/zuko.hub.js'
 import { zukoLoadCommands } from './commands/index.js'
 import { zukoServe } from './core/zuko.pair.js'
 import { zukoResumeAll } from './core/zuko.sock.js'
-import { zukoAuthInit } from './core/zuko.auth.js'
+import { zukoAuthInit, zukoAuthClose } from './core/zuko.auth.js'
 import { zukoStoreInit, zukoStoreFlush } from './lib/zuko.store.js'
 import { zukoLog } from './lib/zuko.utils.js'
 import { zukoStartAutoUpdate } from './lib/zuko.updater.js'
@@ -23,7 +23,7 @@ const ignorable = ['Connection Closed', 'Timed Out', 'rate-overlimit', 'item-not
 process.on('unhandledRejection', (r) => { if (!ignorable.some((e) => String(r).includes(e))) zukoLog.err('unhandledRejection:', r) })
 process.on('uncaughtException', (e) => { if (!ignorable.some((x) => String(e).includes(x))) zukoLog.err('uncaughtException:', e?.stack || e) })
 
-for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, async () => { zukoLog.warn(`${sig} — bye`); await Promise.race([zukoStoreFlush(), new Promise((r) => setTimeout(r, 3000))]); process.exit(0) })
+for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, async () => { zukoLog.warn(`${sig} — bye`); await Promise.race([zukoStoreFlush(), new Promise((r) => setTimeout(r, 3000))]); await zukoAuthClose().catch(() => {}); process.exit(0) })
 
 await zukoAuthInit()
 await zukoStoreInit()
