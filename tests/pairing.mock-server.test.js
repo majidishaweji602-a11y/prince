@@ -13,7 +13,6 @@ const makeHarness = (requestPairingCode, overrides = {}) => {
     session,
     sock,
     creds: {},
-    isLinked: () => false,
     sleep: async (ms) => { waits.push(ms) },
     setPair: (n, value) => value ? pair.set(n, value) : pair.delete(n),
     delays: [1, 2, 3, 4],
@@ -22,30 +21,30 @@ const makeHarness = (requestPairingCode, overrides = {}) => {
   return { pair, waits, session, sock, run }
 }
 
-test('fake WhatsApp server: retries temporary negotiation failures then publishes an 8-character code', async () => {
+test('EXPERT flow: retries temporary negotiation failures then publishes grouped pairing code', async () => {
   let calls = 0
   const h = makeHarness(async () => {
     calls++
     if (calls < 3) throw new Error('socket is not ready')
-    return 'ab12-cd34'
+    return 'AB12CD34'
   })
   await h.run()
   assert.equal(calls, 3)
   assert.deepEqual(h.waits, [1, 2, 3])
   assert.equal(h.pair.get('255712345678').status, 'ready')
-  assert.equal(h.pair.get('255712345678').code, 'AB12CD34')
+  assert.equal(h.pair.get('255712345678').code, 'AB12-CD34')
 })
 
-test('fake WhatsApp server: malformed codes are rejected and retries are bounded', async () => {
+test('EXPERT flow: empty codes retry and failures are bounded', async () => {
   let calls = 0
-  const h = makeHarness(async () => { calls++; return 'BAD' })
+  const h = makeHarness(async () => { calls++; return '' })
   await h.run()
   assert.equal(calls, 4)
   assert.equal(h.pair.get('255712345678').status, 'error')
-  assert.match(h.pair.get('255712345678').error, /malformed/)
+  assert.match(h.pair.get('255712345678').error, /empty pairing code/)
 })
 
-test('fake WhatsApp server: closed/replaced socket is not used for another request', async () => {
+test('EXPERT flow: closed/replaced socket is not used for another request', async () => {
   let calls = 0
   const h = makeHarness(async () => { calls++; return 'AB12CD34' })
   h.session.sock = { requestPairingCode: async () => 'ZZ99YY88' }
@@ -54,12 +53,11 @@ test('fake WhatsApp server: closed/replaced socket is not used for another reque
   assert.equal(h.pair.get('255712345678').status, 'error')
 })
 
-test('fake WhatsApp server: a session that becomes linked stops code generation', async () => {
+test('EXPERT flow: registered or opened session stops code generation', async () => {
   let calls = 0
-  let linked = false
-  const h = makeHarness(async () => { calls++; return 'AB12CD34' }, { isLinked: () => linked })
-  h.session.opened = true
-  linked = true
+  const h = makeHarness(async () => { calls++; return 'AB12CD34' }, {
+    creds: { registered: true }
+  })
   await h.run()
   assert.equal(calls, 0)
   assert.equal(h.pair.has('255712345678'), false)
@@ -76,5 +74,5 @@ test('concurrent requests share one in-flight pairing operation', async () => {
   release()
   await Promise.all([first, second])
   assert.equal(calls, 1)
-  assert.equal(h.pair.get('255712345678').code, 'AB12CD34')
+  assert.equal(h.pair.get('255712345678').code, 'AB12-CD34')
 })
