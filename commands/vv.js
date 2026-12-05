@@ -45,7 +45,8 @@ function mediaInfo(message) {
 }
 
 async function downloadFromMessage(sock, message, info) {
-  const { downloadMediaMessage } = await import('@rennzsync/baileys')
+  // Allow a socket-provided downloader for deterministic tests and custom Baileys adapters.
+  const downloadMediaMessage = sock.downloadMediaMessage || (await import('@rennzsync/baileys')).downloadMediaMessage
   if (typeof downloadMediaMessage !== 'function') {
     throw new Error('Baileys downloadMediaMessage helper is unavailable')
   }
