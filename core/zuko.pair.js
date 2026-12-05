@@ -5,7 +5,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoHub } from './zuko.hub.js'
-import { zukoStartSock, zukoIsRegistered, zukoDropSession, zukoResendWelcome } from './zuko.sock.js'
+import { zukoStartSock, zukoIsRegistered, zukoResendWelcome } from './zuko.sock.js'
 import { zukoListNumbers } from './zuko.auth.js'
 import { zukoGet, zukoSet } from '../lib/zuko.store.js'
 import { zukoLog } from '../lib/zuko.utils.js'
@@ -191,8 +191,8 @@ export function zukoServe() {
     }
 
     try {
-      // stale, unregistered half-finished link → start clean so WhatsApp issues a fresh code
-      await zukoDropSession(number)
+      // Preserve saved/partial auth. Reuse the session container and replace
+      // only its socket when needed; do not erase credentials for a retry.
       zukoHub.pair.set(number, { status: 'pending', at: now })
       await zukoStartSock(number, { wantCode: true })
       countPair()
