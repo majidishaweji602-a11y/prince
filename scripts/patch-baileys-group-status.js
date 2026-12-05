@@ -36,19 +36,15 @@ const anchor = `    ws.on('CB:message', async (node) => {
     });`
 
 const handler = `${anchor}
-    // Group statuses are top-level <status from="...@g.us"> stanzas with
-    // sender-key ciphertext. They must use handleMessage to decrypt and emit
-    // messages.upsert; ACK-only handling silently drops moderation events.
+    // WhatsApp now delivers personal and group status updates as top-level
+    // <status> stanzas. Route them through Baileys' normal message decoder so
+    // messages.upsert is emitted and the status receipt is generated. ACK-only
+    // handling makes personal statuses invisible to the bot's Auto View logic.
     ws.on('CB:status', async (node) => {
         try {
-            if (isJidGroup(node.attrs?.from) && getBinaryNodeChild(node, 'enc')) {
-                await processNode('message', node, 'processing group status', handleMessage);
-            } else {
-                // Do not misclassify a personal status as a group chat message.
-                await sendMessageAck(node);
-            }
+            await processNode('message', node, 'processing status', handleMessage);
         } catch (error) {
-            onUnexpectedError(error, 'handling group status stanza');
+            onUnexpectedError(error, 'handling status stanza');
         }
     });`
 
@@ -59,10 +55,7 @@ source = source.replace(anchor, handler)
 
 const expected = [
   "ws.on('CB:status', async (node) =>",
-  "isJidGroup(node.attrs?.from)",
-  "getBinaryNodeChild(node, 'enc')",
-  "processNode('message', node, 'processing group status', handleMessage)",
-  'sendMessageAck(node)'
+  "processNode('message', node, 'processing status', handleMessage)"
 ]
 for (const token of expected) {
   if (!source.includes(token)) {
