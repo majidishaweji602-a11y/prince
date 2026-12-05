@@ -271,7 +271,15 @@ export async function zukoHandle(session, upsert) {
         const both = zukoGet(session.number, 'autostatusreact', false)
         const doLike = both || zukoGet(session.number, 'autolikestatus', false)
         const doView = doLike || zukoGet(session.number, 'autoviewstatus', false)
-        const poster = msg.key.participant || msg.participant || msg.key.participantAlt || msg.participantAlt || msg.senderRemoteJidAlt
+        // Baileys v7 status events may carry the publisher as a LID while
+        // exposing the phone-number JID in an alternate-address field.
+        // Prefer that PN for the status receipt participant when available.
+        const posterPn = [
+          msg.key.participantAlt,
+          msg.participantAlt,
+          msg.senderRemoteJidAlt
+        ].find((jid) => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net'))
+        const poster = posterPn || msg.key.participant || msg.participant || msg.key.participantAlt || msg.participantAlt || msg.senderRemoteJidAlt
         if (doView && !msg.key.fromMe && msg.key.id && poster) {
           const dedupe = `${session.number}:${msg.key.id}`
           if (!statusReacted.has(dedupe)) {
@@ -280,24 +288,28 @@ export async function zukoHandle(session, upsert) {
             const emojis = zukoGet(session.number, 'autostatusreact:emojis', ['❤️','🔥','😍','💯','✨','👏','😂','🙌'])
             const text = emojis[Math.floor(Math.random() * emojis.length)]
             setTimeout(async () => {
-              // Use EXPERT's explicit status receipt; fall back to readMessages if it fails.
+              // Baileys' public sendReceipt API creates the normal read stanza.
+              // For LID-addressed status events, use the PN alternate JID as the
+              // participant: upstream Baileys issue #2931 documents rejected
+              // status receipts when the LID is used here.
+              const receiptKey = { ...msg.key, participant: poster }
               let viewed = false
               try {
-                // Match EXPERT's working status-view path: send an explicit
-                // WhatsApp "read" receipt to the status poster. readMessages()
-                // alone may downgrade to read-self when read-receipts privacy is off.
+                if (typeof sock.sendReceipt !== 'function') {
+                  throw new Error('Baileys socket does not expose sendReceipt')
+                }
                 await sock.sendReceipt('status@broadcast', poster, [msg.key.id], 'read')
                 viewed = true
               } catch (e) {
-                zukoLog.warn(`autoviewstatus receipt failed: ${e?.message || e}`)
+                zukoLog.warn(`autoviewstatus sendReceipt failed: ${e?.message || e}`)
                 try {
-                  await sock.readMessages([msg.key])
+                  await sock.readMessages([receiptKey])
                   viewed = true
                 } catch (e2) {
-                  zukoLog.warn(`autoviewstatus fallback failed: ${e2?.message || e2}`)
+                  zukoLog.warn(`autoviewstatus readMessages fallback failed: ${e2?.message || e2}`)
                 }
               }
-              zukoLog.info?.(`autoviewstatus: ${viewed ? 'receipt sent' : 'FAILED'} status ${msg.key.id} from ${poster}`)
+              zukoLog.info?.(`autoviewstatus: ${viewed ? 'receipt submitted' : 'FAILED'} status ${msg.key.id} from ${poster} (PN alternate: ${!!posterPn})`)
               if (!doLike) return
               // 2) LIKE: WhatsApp identifies posters by LID. The status audience needs plain (device-less) JIDs,
               //    so resolve LID → phone number through Baileys' LID map and try a few audience shapes.
