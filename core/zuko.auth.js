@@ -113,10 +113,16 @@ export async function zukoAuth(number) {
   return zukoAuthState(fileDir(number))
 }
 
-// A web-paired account is linked once WhatsApp has issued `me` (pair-success), even if
-// Baileys never flips `registered`. Checking only `registered` made finished links look
-// half-done, so the cleanup code deleted them right after the phone accepted the code.
-export const zukoIsLinked = (creds) => !!(creds && (creds.registered || creds.me?.id))
+// A session is linked only after WhatsApp confirms pairing. The link-code request
+// temporarily writes creds.me before the phone accepts the code, so me.id alone is
+// NOT proof of a completed link. QR pair-success supplies creds.account; the fork's
+// link-code flow sets registered after companion_finish.
+export const zukoIsLinked = (creds) => !!(
+  creds && (
+    creds.registered === true ||
+    (creds.me?.id && creds.account)
+  )
+)
 
 export async function zukoIsRegistered(number) {
   try {
