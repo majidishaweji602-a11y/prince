@@ -185,6 +185,8 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   const session = live || { number, startedAt: Date.now(), retries: 0 }
   session.closed = false
   session.opened = false
+  // Carry an in-progress first-link request across ordinary socket reconnects.
+  session.wantCode = !!(wantCode || session.wantCode)
   session.creds = state.creds
   zukoHub.sessions.set(number, session)
 
@@ -204,7 +206,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   sock.ev.on('creds.update', saveCreds)
 
   // Request after socket creation, retrying while WhatsApp finishes negotiating.
-  if (wantCode && !zukoIsLinked(state.creds)) {
+  if (session.wantCode && !zukoIsLinked(state.creds)) {
     zukoSet(number, 'welcomed', false) // fresh pairing → send welcome when it connects
     zukoRequestPairingCode(number, session, sock, state.creds).catch((e) => {
       zukoHub.pair.set(number, { status: 'error', error: e?.message || String(e), at: Date.now() })
@@ -276,7 +278,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
     zukoLog.info(`${number} closed (${code ?? 'n/a'}: ${why}) — reconnecting in ${wait / 1000}s`)
     await zukoSleep(wait)
     if (zukoHub.sessions.get(number) === session) {
-      zukoStartSock(number).catch((e) => zukoLog.err(`reconnect ${number}: ${e.message}`))
+      zukoStartSock(number, { wantCode: !!session.wantCode }).catch((e) => zukoLog.err(`reconnect ${number}: ${e.message}`))
     }
   })
 
