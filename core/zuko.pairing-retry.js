@@ -27,8 +27,8 @@ export async function zukoRequestPairingCode({
         if (!rawCode) throw new Error('WhatsApp returned an empty pairing code.')
         const normalizedCode = String(rawCode).replace(/[\s-]/g, '').toUpperCase()
         if (!/^[A-Z0-9]{8}$/.test(normalizedCode)) throw new Error('WhatsApp returned a malformed pairing code.')
-        // Keep the exact four-four display format used by the last working version.
-        const code = `${normalizedCode.slice(0, 4)}-${normalizedCode.slice(4)}`
+        // WhatsApp expects the exact 8-character code; never insert a hyphen.
+        const code = normalizedCode
         setPair(number, { status: 'ready', code, at: Date.now() })
         log.ok?.(`pairing code generated for ${number}`)
         return
