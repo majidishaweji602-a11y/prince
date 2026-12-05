@@ -116,6 +116,9 @@ export default {
       if (zukoHub.sessions.get(number)?.opened) {
         return zuko.reply('✅ Namba hii tayari imeconnect.')
       }
+
+      await zukoStartSock(number)
+      return zuko.reply('🔄 Namba hii ilishawahi kuunganishwa. Ninarudisha connection yake; pairing code mpya haihitajiki.')
     }
 
     if (
