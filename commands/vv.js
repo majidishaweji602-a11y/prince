@@ -44,15 +44,37 @@ function mediaInfo(message) {
   return type ? { content: content[type], type } : null
 }
 
-async function downloadFromMessage(sock, message) {
+async function downloadFromMessage(sock, message, info) {
   const { downloadMediaMessage } = await import('@rennzsync/baileys')
   if (typeof downloadMediaMessage !== 'function') {
     throw new Error('Baileys downloadMediaMessage helper is unavailable')
   }
-  return downloadMediaMessage(message, 'buffer', {}, {
-    logger: undefined,
+
+  const context = {
+    logger: { info: () => {}, warn: () => {}, error: () => {} },
     reuploadRequest: sock.updateMediaMessage
-  })
+  }
+
+  try {
+    return await downloadMediaMessage(message, 'buffer', {}, context)
+  } catch (firstError) {
+    // Some View Once deliveries contain mediaKey/directPath but no CDN URL.
+    // Baileys' normal downloader cannot start in that state, so request the
+    // original message again explicitly, then download the refreshed message.
+    const media = info?.content
+    if (
+      !media?.url &&
+      !media?.thumbnailDirectPath &&
+      media?.mediaKey &&
+      typeof sock.updateMediaMessage === 'function'
+    ) {
+      const refreshed = await sock.updateMediaMessage(message)
+      if (refreshed?.message) {
+        return downloadMediaMessage(refreshed, 'buffer', {}, context)
+      }
+    }
+    throw firstError
+  }
 }
 
 async function fetchMedia(z, quoted) {
@@ -80,7 +102,7 @@ async function fetchMedia(z, quoted) {
     const info = mediaInfo(candidate.message)
     if (!info) continue
     try {
-      const buffer = await downloadFromMessage(z.sock, candidate)
+      const buffer = await downloadFromMessage(z.sock, candidate, info)
       if (Buffer.isBuffer(buffer) && buffer.length) {
         return { buffer, type: info.type, content: info.content }
       }
