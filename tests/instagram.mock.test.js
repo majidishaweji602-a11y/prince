@@ -5,13 +5,11 @@ import ig from '../commands/ig.js'
 
 test('Instagram command downloads and sends videos using a mock API/media server', async () => {
   const oldAdapter = axios.defaults.adapter
-  const oldApi = process.env.IG_API_URL
   const sent = []
   const replies = []
   const reactions = []
-  process.env.IG_API_URL = 'http://mock-api.local/instagram'
   axios.defaults.adapter = async (config) => {
-    if (config.url === process.env.IG_API_URL) {
+    if (config.url === 'https://api.nexray.eu.cc/downloader/v1/instagram') {
       assert.equal(config.params.url, 'https://www.instagram.com/share/BCRyAnQeRM')
       return {
         data: {
@@ -54,8 +52,6 @@ test('Instagram command downloads and sends videos using a mock API/media server
     assert.ok(reactions.includes('✅'))
   } finally {
     axios.defaults.adapter = oldAdapter
-    if (oldApi === undefined) delete process.env.IG_API_URL
-    else process.env.IG_API_URL = oldApi
   }
 })
 
