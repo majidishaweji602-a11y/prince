@@ -53,8 +53,7 @@ export default {
     await zuko.react('📸').catch(() => {})
     try {
       await zuko.reply('⏳ *Ninachambua link ya Instagram...*')
-      const apiUrl = process.env.IG_API_URL || API_URL
-      const response = await axios.get(apiUrl, {
+      const response = await axios.get(API_URL, {
         params: { url: input },
         timeout: 60000,
         headers: { Accept: 'application/json', 'User-Agent': 'PrinceMiniBot/1.0' },
