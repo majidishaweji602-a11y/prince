@@ -20,7 +20,7 @@ let source = await readFile(target, 'utf8')
 // Remove any previous CB:status listener before installing the known-good
 // upstream-style handler. This makes postinstall safe to run more than once.
 source = source.replace(
-  /\\n\\s*ws\\.on\\('CB:status',[\\s\\S]*?\\n\\s*\\}\\);(?=\\n)/g,
+  /\n\s*ws\.on\('CB:status',[\s\S]*?\n\s*\}\);(?=\n)/g,
   ''
 )
 
@@ -49,7 +49,7 @@ for (const token of expected) {
     throw new Error(`[baileys status patch] Patch verification failed: missing ${token}`)
   }
 }
-if ((source.match(/ws\\.on\\('CB:status'/g) || []).length !== 1) {
+if ((source.match(/ws\.on\('CB:status'/g) || []).length !== 1) {
   throw new Error('[baileys status patch] Expected exactly one CB:status listener.')
 }
 
