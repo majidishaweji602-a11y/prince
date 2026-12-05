@@ -36,3 +36,14 @@ test('does not classify messages from ID shape alone', () => {
     }), null, id)
   }
 })
+
+test('does not treat modern interactive responses or normal message content as bot evidence', () => {
+  for (const message of [
+    { interactiveMessage: { body: { text: 'hello' } } },
+    { interactiveResponseMessage: { nativeFlowResponseMessage: { paramsJson: '{"id":"menu"}' } } },
+    { templateButtonReplyMessage: { selectedId: 'menu' } },
+    { conversation: '.menu' }
+  ]) {
+    assert.equal(zukoLooksLikeBot({ key: { id: 'NORMAL123' }, message }), null)
+  }
+})
