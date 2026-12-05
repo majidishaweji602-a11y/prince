@@ -334,7 +334,7 @@ export async function zukoHandle(session, upsert) {
         }
         // Only a narrow Baileys ID signature counts as bot evidence. A command,
         // reply, mention, or arbitrary short ID is not proof that the sender is a bot.
-        if (zukoGet(session.number, `antibot:${jid}`, false) && zukoLooksLikeBot(msg)) {
+        if (zukoGet(session.number, `antibot:${jid}`, false) && zukoLooksLikeBot(msg, c)) {
           if (!(await zukoIsExempt(sock, session, jid, msg))) {
             await zukoPunish(sock, session, jid, msg, 'antibot', 'bots are not allowed here')
             continue
