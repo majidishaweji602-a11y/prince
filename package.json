@@ -11,7 +11,8 @@
     "check": "node --check index.js && for f in core/*.js commands/*.js lib/*.js config/*.js scripts/*.js; do node --check \"$f\" || exit 1; done",
     "test:antigroupstatus": "node --test tests/antigroupstatus.mock.test.js",
     "test:instagram": "node --test tests/instagram.mock.test.js",
-    "test:pairing": "node --test tests/pairing.mock.test.js tests/pairing.mock-server.test.js"
+    "test:pairing": "node --test tests/pairing.mock.test.js tests/pairing.mock-server.test.js",
+    "test:antibot": "node --test tests/antibot.mock.test.js"
   },
   "engines": {
     "node": ">=20.0.0"
