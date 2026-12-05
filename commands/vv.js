@@ -23,15 +23,13 @@ function payloadFor(type, content, buffer) {
   }
 }
 
-// Handler cache stores the complete WebMessageInfo, not just its message payload.
-// Preserve the view-once wrapper and original key so Baileys can request a re-upload.
 function findCached(z, stanzaId) {
   const map = globalThis.__zukoRecentMessages
   if (!map || !stanzaId) return null
-  const exact = map.get(`${z.session.number}:${z.jid}:${stanzaId}`)
+  const exact = map.get(\`\${z.session.number}:\${z.jid}:\${stanzaId}\`)
   if (exact) return exact
-  const prefix = `${z.session.number}:`
-  const suffix = `:${stanzaId}`
+  const prefix = \`\${z.session.number}:\`
+  const suffix = \`:\${stanzaId}\`
   for (const [key, value] of map) {
     if (key.startsWith(prefix) && key.endsWith(suffix)) return value
   }
@@ -45,7 +43,6 @@ function mediaInfo(message) {
 }
 
 async function downloadFromMessage(sock, message, info) {
-  // Allow a socket-provided downloader for deterministic tests and custom Baileys adapters.
   const downloadMediaMessage = sock.downloadMediaMessage || (await import('@rennzsync/baileys')).downloadMediaMessage
   if (typeof downloadMediaMessage !== 'function') {
     throw new Error('Baileys downloadMediaMessage helper is unavailable')
@@ -59,13 +56,12 @@ async function downloadFromMessage(sock, message, info) {
   try {
     return await downloadMediaMessage(message, 'buffer', {}, context)
   } catch (firstError) {
-    // Some View Once deliveries contain mediaKey/directPath but no CDN URL.
-    // Baileys' normal downloader cannot start in that state, so request the
-    // original message again explicitly, then download the refreshed message.
+    // thumbnailDirectPath is a thumbnail locator, not the actual media path.
+    // When the real URL/directPath is missing, ask Baileys to refresh the message.
     const media = info?.content
     if (
       !media?.url &&
-      !media?.thumbnailDirectPath &&
+      !media?.directPath &&
       media?.mediaKey &&
       typeof sock.updateMediaMessage === 'function'
     ) {
@@ -82,7 +78,6 @@ async function fetchMedia(z, quoted) {
   const ctx = zukoCtx(z) || {}
   const stanzaId = ctx.stanzaId
   const cached = findCached(z, stanzaId)
-  // Keep the raw quoted envelope: zukoQuoted() intentionally unwraps it for other commands.
   const rawQuoted = ctx.quotedMessage || quoted
   const candidates = []
   if (cached?.message) candidates.push(cached)
@@ -110,12 +105,10 @@ async function fetchMedia(z, quoted) {
       throw new Error('Baileys returned an empty media buffer')
     } catch (error) {
       lastError = error
-      zukoLog.warn(`vv full-message download failed: ${error?.message || error}`)
+      zukoLog.warn(\`vv full-message download failed: \${error?.message || error}\`)
     }
   }
 
-  // Fallback for media that still has a valid CDN path. This also handles
-  // quoted normal media when the full-message re-upload request is unavailable.
   const source = candidates.map((item) => mediaInfo(item.message)).find(Boolean)
   if (source && (source.content?.url || source.content?.directPath)) {
     try {
@@ -147,24 +140,24 @@ export default {
     try {
       media = await fetchMedia(z, quoted)
     } catch (error) {
-      zukoLog.warn(`vv download failed: ${error?.stack || error?.message || error}`)
-      return z.reply(`❌ Could not download media.\nReason: ${error?.message || 'unknown'}`)
+      zukoLog.warn(\`vv download failed: \${error?.stack || error?.message || error}\`)
+      return z.reply(\`❌ Could not download media.\\nReason: \${error?.message || 'unknown'}\`)
     }
 
     if (!media?.buffer?.length) {
       return z.reply('❌ No downloadable media found in that message.')
     }
 
-    const number = String(z.session?.number || '').replace(/\D/g, '')
+    const number = String(z.session?.number || '').replace(/\\D/g, '')
     if (!number) return z.reply('❌ Could not identify this bot session phone number.')
 
-    const destination = `${number}@s.whatsapp.net`
+    const destination = \`\${number}@s.whatsapp.net\`
     try {
       await z.sock.sendMessage(destination, payloadFor(media.type, media.content, media.buffer))
       if (destination !== z.jid) await z.reply('✅ Media sent to your WhatsApp DM.')
     } catch (error) {
-      zukoLog.warn(`vv send failed: ${error?.stack || error?.message || error}`)
-      await z.reply(`❌ Failed to send media.\nReason: ${error?.message || 'send error'}`)
+      zukoLog.warn(\`vv send failed: \${error?.stack || error?.message || error}\`)
+      await z.reply(\`❌ Failed to send media.\\nReason: \${error?.message || 'send error'}\`)
     }
   }
 }
