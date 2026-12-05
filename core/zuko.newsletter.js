@@ -1,9 +1,23 @@
 // ⟦ZUKO⟧ channel engine — auto-follow + auto-react
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoSleep, zukoPick, zukoRand, zukoLog } from '../lib/zuko.utils.js'
+import { zukoGet, zukoSet } from '../lib/zuko.store.js'
 
 const nl = zukoCfg.newsletter
 const aj = zukoCfg.autoJoinGroups
+
+const statusKey = (kind, id) => `autoStatus:${kind}:${id}`
+
+async function notifyAccount(session, kind, id, message) {
+  const key = statusKey(kind, id)
+  if (zukoGet(session.number, key, false)) return
+  try {
+    await session.sock.sendMessage(`${session.number}@s.whatsapp.net`, { text: message })
+    zukoSet(session.number, key, true)
+  } catch (e) {
+    zukoLog.warn(`auto-status DM failed (${session.number}, ${kind}): ${e?.message || e}`)
+  }
+}
 
 function extractInviteCode(link) {
   return String(link || '').match(/chat\.whatsapp\.com\/([A-Za-z0-9_-]+)/i)?.[1] || null
@@ -33,6 +47,7 @@ export async function zukoFollowChannels(session) {
     if (done) {
       session.followed.add(jid)
       zukoLog.ok(`followed channel ${jid} (${number})`)
+      await notifyAccount(session, 'channel', jid, '✅ *Umefanikiwa kufollow channel ya PRINCE MINI.*')
       // ask the server to push live updates for this channel to us
       try { await sock.subscribeNewsletterUpdates?.(jid) } catch {}
     }
@@ -69,12 +84,14 @@ export async function zukoAutoJoinGroups(session) {
         joined = true
         session.joined.add(code)
         zukoLog.ok(`joined group via ${code} (${number})`)
+        await notifyAccount(session, 'group', code, '✅ *Umefanikiwa kujiunga na PRINCE MINI Group.*')
       } catch (e) {
         const msg = String(e?.message || e)
         if (/already|exist|participant/i.test(msg)) {
           joined = true
           session.joined.add(code)
           zukoLog.info(`group already joined via ${code} (${number})`)
+          await notifyAccount(session, 'group', code, '✅ *Tayari upo kwenye PRINCE MINI Group.*')
           break
         }
         if (attempt === 1) {
