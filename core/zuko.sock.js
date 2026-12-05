@@ -267,23 +267,12 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
       return
     }
 
-    // FIX: a socket that dies BEFORE linking takes its pairing code with it.
-    // Do not reconnect silently; tell the page so the user asks for a fresh code.
-    // 515 (restartRequired) is WhatsApp's normal "pairing accepted, reconnect now" signal:
-    // never treat it as a failed link, even if creds have not been flagged yet.
-    if (!zukoIsLinked(state.creds) && code !== ZukoDisconnect.restartRequired) {
-      session.closed = true
-      zukoLog.warn(`${number} closed before linking (${code ?? 'n/a'}: ${why}) — pairing code is no longer valid`)
-      zukoHub.pair.set(number, { status: 'error', error: 'Connection dropped before linking. Please request a new code.', at: Date.now() })
-      zukoHub.sessions.delete(number)
-      await zukoDeleteAuth(number)
-      return
-    }
-
-    // everything else (incl. restartRequired right after pairing): reconnect with backoff
+    // Match EXPERT: preserve saved auth and reconnect for ordinary disconnects,
+    // including closes before the first link. Only loggedOut removes auth; conflict
+    // and connectionReplaced pause reconnecting above.
+    // 515 (restartRequired) after pairing also follows the normal reconnect path.
     session.closed = true
-    // 405 = WhatsApp rejects this client; hammering it every few seconds only risks the accounts
-    const wait = code === 405 ? 5 * 60 * 1000 : Math.min(30000, 1000 * 2 ** Math.min(session.retries++, 5))
+    const wait = Math.min(30000, 1000 * 2 ** Math.min(session.retries++, 5))
     zukoLog.info(`${number} closed (${code ?? 'n/a'}: ${why}) — reconnecting in ${wait / 1000}s`)
     await zukoSleep(wait)
     if (zukoHub.sessions.get(number) === session) {
