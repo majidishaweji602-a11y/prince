@@ -1,4 +1,4 @@
-// ⟦ZUKO⟧ NEXUS-MD — entry point
+// Prince Mini Bot — entry point
 import './lib/zuko.quiet.js' // must stay first: hides Signal key dumps from the logs
 import { zukoCfg } from './config/zuko.config.js'
 import { zukoHub, ZUKO_SIG } from './core/zuko.hub.js'
@@ -9,8 +9,10 @@ import { zukoAuthInit, zukoAuthClose } from './core/zuko.auth.js'
 import { zukoStoreInit, zukoStoreFlush } from './lib/zuko.store.js'
 import { zukoLog } from './lib/zuko.utils.js'
 import { zukoStartAutoUpdate } from './lib/zuko.updater.js'
+import { zukoVerifyOfficialRepo } from './lib/zuko.license.js'
 
 if (zukoHub.sig !== ZUKO_SIG) throw new Error('ZUKO signature missing — core tampered')
+zukoVerifyOfficialRepo()
 
 console.log(`
   ╔══════════════════════════════╗
