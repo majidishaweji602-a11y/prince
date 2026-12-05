@@ -9,16 +9,20 @@ export default {
     const number = String(zuko.args[0] || '').replace(/\D/g, '')
     if (!VALID.test(number)) return zuko.reply(`📲 Usage: ${zuko.prefix}pair <number with country code>\nExample: ${zuko.prefix}pair 2348012345678`)
     if (zukoHub.pair.get(number)?.status === 'pending') return zuko.reply('⏳ A pairing request for this number is already running.')
-    if (await zukoIsRegistered(number)) await zukoResendWelcome(number) // welcome again on every pair
-    if ((await zukoIsRegistered(number)) && zukoHub.sessions.get(number)?.opened) return zuko.reply('✅ This number is already paired and connected.')
+    const registered = await zukoIsRegistered(number)
+    if (registered) {
+      await zukoResendWelcome(number)
+      if (zukoHub.sessions.get(number)?.opened) return zuko.reply('✅ This number is already paired and connected.')
+      await zukoStartSock(number)
+      return zuko.reply('🔄 Namba hii ilishawahi kuunganishwa. Ninarudisha connection yake; hakuna pairing code mpya inayohitajika.')
+    }
     if (zukoHub.sessions.size >= 50 && !zukoHub.sessions.has(number)) return zuko.reply('❌ Session limit reached.')
     try {
-      if (!(await zukoIsRegistered(number))) await zukoDropSession(number)
+      await zukoDropSession(number)
       zukoHub.pair.set(number, { status: 'pending', at: Date.now() })
       await zuko.reply(`⏳ Requesting pairing code for +${number}…`)
       await zukoStartSock(number, { wantCode: true })
-      await zukoSleep(4500)
-      const result = zukoHub.pair.get(number)
+      const result = await waitForPairCode(number, 30000)
       if (result?.status === 'ready' && result.code) return zuko.buttons({
         text: `🔐 *WhatsApp Pairing Code*\n\n📱 Number: +${number}\n🔑 Code: *${result.code}*\n\nOn that phone, open WhatsApp → Linked devices → Link a device → Link with phone number.\n\n👇 Tap the button to copy the code.`,
         buttons: [{ text: '📋 Copy Code', copy: result.code }]
