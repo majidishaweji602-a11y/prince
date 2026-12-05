@@ -1,0 +1,37 @@
+name: Antigroup Status Mock Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/patch-baileys-group-status.js'
+      - 'lib/zuko.antibot.js'
+      - 'lib/zuko.shield.js'
+      - 'core/zuko.handler.js'
+      - 'tests/antigroupstatus.mock.test.js'
+      - '.github/workflows/antigroupstatus-mock.yml'
+  pull_request:
+    paths:
+      - 'scripts/patch-baileys-group-status.js'
+      - 'lib/zuko.antibot.js'
+      - 'lib/zuko.shield.js'
+      - 'core/zuko.handler.js'
+      - 'tests/antigroupstatus.mock.test.js'
+      - '.github/workflows/antigroupstatus-mock.yml'
+  workflow_dispatch:
+
+jobs:
+  antigroupstatus-mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies and apply Baileys status patch
+        run: npm install --no-audit --no-fund
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Run group-status revoke mocks
+        run: npm run test:antigroupstatus
