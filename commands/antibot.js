@@ -1,7 +1,7 @@
-// ⟦ZUKO⟧ .antibot on|off|warn|delete|kick|limit <n> — removes messages sent by other bots
+// ⟦ZUKO⟧ .antibot on|off|warn|delete|kick|limit <n> — moderates legacy bot-only messages
 import { zukoShieldCommand } from '../lib/zuko.shield.js'
 export default zukoShieldCommand({
   name: 'antibot',
-  desc: 'Delete/remove other bots in the group',
-  label: 'Deletes bot commands typed by members (.menu, !play, /ping...) and messages sent by other bots. Admins, owner and sudo are exempt.'
+  desc: 'Detect and moderate legacy bot-only messages in this group',
+  label: 'Only high-confidence legacy bot message types are detected. Ordinary commands, replies, mentions and normal WhatsApp message IDs are not treated as proof of a bot. Group admins can enable it with .antibot on and choose warn, delete or kick mode.'
 })
