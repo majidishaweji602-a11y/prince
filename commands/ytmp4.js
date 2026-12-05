@@ -34,7 +34,7 @@ async function downloadVideo(item) {
 
 export default {
   name: 'ytmp4',
-  aliases: ['video', 'youtubevideo'],
+  aliases: ['video', 'youtubevideo', 'dl'],
   category: 'media',
   desc: 'Download an authorized YouTube video as MP4',
   async run(zuko) {
