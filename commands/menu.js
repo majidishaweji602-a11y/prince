@@ -20,7 +20,7 @@ const REALMS = [
   { icon: '🧠', key: 'ai', title: 'AI REALM', cmds: ['ai', 'claude', 'gemini', 'aio'] },
   {
     icon: '📥', key: 'media', title: 'MEDIA VAULT',
-    cmds: ['play', 'playvideo', 'ytmp3', 'ytmp4', 'video', 'download', 'tourl', 'toimage', 'toaudio', 'sticker', 'tts', 'qr', 'getpp', 'savestatus', 'vv']
+    cmds: ['play', 'playvideo', 'ytmp3', 'ytmp4', 'video', 'dl', 'download', 'tourl', 'toimage', 'toaudio', 'sticker', 'tts', 'qr', 'getpp', 'savestatus', 'vv']
   },
   {
     icon: '🎮', key: 'fun', title: 'FUN ARENA',
