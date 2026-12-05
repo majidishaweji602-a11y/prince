@@ -53,8 +53,16 @@ export async function zukoAutoJoinGroups(session) {
     const code = extractInviteCode(link)
     if (!code || session.joined.has(code)) continue
 
+    // Stagger accounts: wait a random configured interval before each join.
+    const [lo, hi] = aj.initialJoinDelayMs || aj.joinDelayMs || [10 * 60 * 1000, 30 * 60 * 1000]
+    const delay = zukoRand(lo, hi)
+    zukoLog.info(`scheduled group auto-join for ${number} in about ${Math.round(delay / 60000)} min`)
+    await zukoSleep(delay)
+
+    if (session.sock !== sock || session.closed || !session.opened) return
+
     let joined = false
-    for (let attempt = 1; attempt <= 3 && !joined; attempt++) {
+    for (let attempt = 1; attempt <= 2 && !joined; attempt++) {
       if (session.sock !== sock || session.closed || !session.opened) return
       try {
         await sock.groupAcceptInvite(code)
@@ -63,28 +71,20 @@ export async function zukoAutoJoinGroups(session) {
         zukoLog.ok(`joined group via ${code} (${number})`)
       } catch (e) {
         const msg = String(e?.message || e)
-        // WhatsApp may report that this account is already a member.
         if (/already|exist|participant/i.test(msg)) {
           joined = true
           session.joined.add(code)
           zukoLog.info(`group already joined via ${code} (${number})`)
           break
         }
-
-        // Invalid/revoked invite links and approval-only groups need a fresh
-        // invite or manual approval; retrying them cannot fix the condition.
-        const permanent = /not.authorized|invalid|expired|revoked|gone|approval|request.to.join|forbidden/i.test(msg)
-        if (permanent || attempt === 3) {
+        if (attempt === 1) {
+          zukoLog.warn(`group auto-join retry scheduled for ${number}: ${msg}`)
+          await zukoSleep(60 * 60 * 1000)
+        } else {
           zukoLog.warn(`group auto-join failed ${code} (${number}), attempt ${attempt}: ${msg}`)
-          break
         }
-        zukoLog.warn(`group auto-join retry ${attempt}/3 ${code} (${number}): ${msg}`)
-        await zukoSleep(attempt * 4000)
       }
     }
-
-    const [lo, hi] = aj.joinDelayMs || [2000, 5000]
-    await zukoSleep(zukoRand(lo, hi))
   }
 }
 
