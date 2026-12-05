@@ -3,7 +3,7 @@ import { zukoStartAlwaysOnline, zukoStopAlwaysOnline } from '../lib/zuko.presenc
 import { zukoCard } from '../lib/zuko.frame.js'
 import pino from 'pino'
 import {
-  zukoMakeSock, zukoKeyStore, zukoLatestVersion, ZukoDisconnect
+  zukoMakeSock, zukoKeyStore, zukoLatestVersion, ZukoDisconnect, ZukoBrowsers
 } from './zuko.baileys.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAuth, zukoIsRegistered, zukoIsLinked, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
@@ -190,6 +190,9 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   const sock = zukoMakeSock({
     ...(version ? { version } : {}),
+    // Isolated trial: advertise an Android Chrome companion identity.
+    // This does not identify whether the linked account is WhatsApp or Business.
+    browser: ZukoBrowsers.android('Chrome'),
     logger,
     printQRInTerminal: false,
     auth: { creds: state.creds, keys: zukoKeyStore(state.keys, logger) },
