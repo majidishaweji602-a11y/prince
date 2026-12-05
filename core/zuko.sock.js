@@ -391,3 +391,4 @@ export async function zukoResumeAll() {
     try { await zukoStartSock(n) } catch (e) { zukoLog.err(`resume ${n}: ${e.message}`) }
     await zukoSleep(500)
   }
+}
