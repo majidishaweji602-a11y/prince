@@ -227,8 +227,13 @@ const statusReacted = new Set()
 
 export async function zukoHandle(session, upsert) {
   // Statuses that arrive while reconnecting come as 'append'; still process fresh ones.
-  const freshStatus = upsert.type === 'append' && (upsert.messages || []).some((m) =>
-    m?.key?.remoteJid === 'status@broadcast' && !m.key.fromMe && (Date.now() / 1000 - Number(m.messageTimestamp || 0)) < 600)
+  const freshStatus = upsert.type === 'append' && (upsert.messages || []).some((m) => {
+    if (m?.key?.remoteJid !== 'status@broadcast' || m.key.fromMe) return false
+    const timestamp = Number(m.messageTimestamp || 0)
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return true
+    const age = Date.now() / 1000 - timestamp
+    return age >= -300 && age <= 86400
+  })
   // Cache append/history messages too: Baileys can deliver a message in an offline
   // batch first, then emit its revoke later through messages.update.
   if (upsert.type !== 'notify' && !freshStatus) {
@@ -266,7 +271,7 @@ export async function zukoHandle(session, upsert) {
         const both = zukoGet(session.number, 'autostatusreact', false)
         const doLike = both || zukoGet(session.number, 'autolikestatus', false)
         const doView = doLike || zukoGet(session.number, 'autoviewstatus', false)
-        const poster = msg.key.participant || msg.participant
+        const poster = msg.key.participant || msg.participant || msg.key.participantAlt || msg.participantAlt || msg.senderRemoteJidAlt
         if (doView && !msg.key.fromMe && msg.key.id && poster) {
           const dedupe = `${session.number}:${msg.key.id}`
           if (!statusReacted.has(dedupe)) {
@@ -279,7 +284,19 @@ export async function zukoHandle(session, upsert) {
               // status receipt stanza and respects the account's read-receipt setting.
               let viewed = false
               try {
-                await sock.readMessages([msg.key])
+                // Status updates addressed through LID can be rejected by WhatsApp when
+                // readMessages uses the LID as the receipt participant. Prefer the
+                // sender's alternate PN JID when Baileys supplies one, while keeping
+                // readMessages so the account's read-receipt privacy setting is honored.
+                const receiptParticipant = [
+                  msg.key.participantAlt,
+                  msg.participantAlt,
+                  msg.senderRemoteJidAlt
+                ].find((j) => typeof j === 'string' && j.endsWith('@s.whatsapp.net'))
+                const receiptKey = receiptParticipant
+                  ? { ...msg.key, participant: receiptParticipant }
+                  : msg.key
+                await sock.readMessages([receiptKey])
                 viewed = true
               } catch (e) {
                 zukoLog.warn(`autoviewstatus readMessages failed: ${e?.message || e}`)
