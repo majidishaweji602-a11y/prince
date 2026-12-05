@@ -161,7 +161,11 @@ async function zukoRequestPairingCode(number, session, sock, creds) {
       try {
         const rawCode = await sock.requestPairingCode(number)
         if (!rawCode) throw new Error('WhatsApp returned an empty pairing code.')
-        const code = String(rawCode).match(/.{1,4}/g)?.join('-') || String(rawCode)
+        // Keep the exact 8-character code; adding a dash changes what users enter.
+        const code = String(rawCode).replace(/[\\s-]/g, '').toUpperCase()
+        if (!/^[A-Z0-9]{8}$/.test(code)) {
+          throw new Error('WhatsApp returned a malformed pairing code.')
+        }
         zukoHub.pair.set(number, { status: 'ready', code, at: Date.now() })
         zukoLog.ok(`pairing code generated for ${number}`)
         dbg(`${mask(number)} pairing code generated`)
