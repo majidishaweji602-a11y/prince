@@ -15,6 +15,15 @@ function safeName(value) {
 
 async function downloadVideo(item) {
   const errors = []
+
+  // Newisty is tried first because the configured Prexzy endpoint currently returns 404.
+  try {
+    const media = await newistyVideoDownload(item.url, MAX_BYTES)
+    return { buf: media.buf, title: media.title || item.title, source: media.source || 'Newisty' }
+  } catch (error) {
+    errors.push(`Newisty: ${String(error?.message || error).slice(0, 180)}`)
+  }
+
   try {
     const resolved = await resolveYoutube('video', item.url, item.title)
     const buf = await downloadBuffer(resolved.url, MAX_BYTES, 'https://www.youtube.com/')
@@ -24,19 +33,12 @@ async function downloadVideo(item) {
   }
 
   try {
-    const media = await newistyVideoDownload(item.url, MAX_BYTES)
-    return { buf: media.buf, title: media.title || item.title, source: media.source || 'Newisty' }
-  } catch (error) {
-    errors.push(`Newisty: ${String(error?.message || error).slice(0, 180)}`)
-  }
-
-  try {
     const media = await ytdlpMedia('video', item.url, MAX_BYTES)
     return { buf: media.buf, title: media.title || item.title, source: media.source || 'yt-dlp' }
   } catch (error) {
     errors.push(`yt-dlp: ${String(error?.message || error).slice(0, 180)}`)
   }
-  throw new Error(errors.join('\n'))
+  throw new Error(errors.join('\\n'))
 }
 
 export default {
