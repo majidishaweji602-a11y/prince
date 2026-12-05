@@ -146,8 +146,6 @@ async function zukoRequestPairingCode(number, session, sock, creds) {
     session,
     sock,
     creds,
-    // Match EXPERT's pairing lifecycle: only Baileys' registered flag confirms link-code pairing.
-    isLinked: (creds) => creds?.registered === true,
     sleep: zukoSleep,
     setPair: (n, value) => value ? zukoHub.pair.set(n, value) : zukoHub.pair.delete(n),
     log: {
