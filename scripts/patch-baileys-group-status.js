@@ -1,5 +1,5 @@
-// Route WhatsApp group-status stanzas through Baileys' normal decrypt/upsert path.
-// Personal status stanzas are ACKed only here; this patch is specifically for group moderation.
+// Route top-level WhatsApp <status> stanzas through Baileys' normal message decoder.
+// This is the upstream Baileys 7.0.1 handling path for personal status updates.
 import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -36,10 +36,8 @@ const anchor = `    ws.on('CB:message', async (node) => {
     });`
 
 const handler = `${anchor}
-    // WhatsApp now delivers personal and group status updates as top-level
-    // <status> stanzas. Route them through Baileys' normal message decoder so
-    // messages.upsert is emitted and the status receipt is generated. ACK-only
-    // handling makes personal statuses invisible to the bot's Auto View logic.
+    // Match the official Baileys 7.0.1 status path: decode the stanza as a message.
+    // processNode also preserves Baileys' ordered offline-node processing.
     ws.on('CB:status', async (node) => {
         try {
             await processNode('message', node, 'processing status', handleMessage);
@@ -67,4 +65,4 @@ if ((source.match(/ws\.on\('CB:status'/g) || []).length !== 1) {
 }
 
 await writeFile(target, source, 'utf8')
-console.log('[baileys status patch] group status decrypt/upsert handler enabled; non-group statuses ACKed separately.')
+console.log('[baileys status patch] top-level status stanzas routed through Baileys message decoder (live/offline).')
