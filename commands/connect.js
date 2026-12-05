@@ -1,4 +1,4 @@
-// ZUKO — Connect command using official WhiskeySockets Baileys
+// PRINCE — Connect command using the shared RennzSync Baileys socket adapter
 
 import { zukoHub } from '../core/zuko.hub.js'
 import {
