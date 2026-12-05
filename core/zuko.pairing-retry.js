@@ -5,6 +5,7 @@
  */
 export async function zukoRequestPairingCode({
   number, session, sock, creds, sleep, setPair, log = {},
+  isLinked = (value) => value?.registered === true,
   delays = [2000, 2500, 3500, 5000, 6000]
 }) {
   if (session.pairCodePromise) return session.pairCodePromise
@@ -12,8 +13,8 @@ export async function zukoRequestPairingCode({
     let lastError = 'WhatsApp did not return a pairing code.'
     for (let attempt = 0; attempt < delays.length; attempt++) {
       await sleep(delays[attempt])
-      if (session.sock !== sock || session.closed || session.opened || creds.registered) {
-        if (session.opened || creds.registered) {
+      if (session.sock !== sock || session.closed || session.opened || isLinked(creds)) {
+        if (session.opened || isLinked(creds)) {
           setPair(number, null)
         } else if (session.sock !== sock || session.closed) {
           setPair(number, {
