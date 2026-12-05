@@ -25,7 +25,7 @@ export async function zukoRequestPairingCode({
       try {
         const rawCode = await sock.requestPairingCode(number)
         if (!rawCode) throw new Error('WhatsApp returned an empty pairing code.')
-        const code = String(rawCode).replace(/[\\s-]/g, '').toUpperCase()
+        const code = String(rawCode).replace(/[\s-]/g, '').toUpperCase()
         if (!/^[A-Z0-9]{8}$/.test(code)) throw new Error('WhatsApp returned a malformed pairing code.')
         setPair(number, { status: 'ready', code, at: Date.now() })
         log.ok?.(`pairing code generated for ${number}`)
