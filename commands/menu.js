@@ -57,7 +57,7 @@ const REALMS = [
     icon: '🧰', key: 'tools', title: 'POWER TOOLS',
     cmds: [
       'calc', 'translate', 'define', 'weather', 'currency', 'crypto', 'livescore', 'time',
-      'bible', 'quran', 'vowel', 'shorten', 'password', 'base64', 'remind', 'note', 'jid', 'checkwa', 'github', 'channel', 'inspect'
+      'bible', 'quran', 'vowel', 'shorten', 'password', 'base64', 'remind', 'schedule', 'transcribe', 'note', 'jid', 'checkwa', 'github', 'channel', 'inspect'
     ]
   },
   {
