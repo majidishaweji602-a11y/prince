@@ -76,3 +76,14 @@ test('concurrent requests share one in-flight pairing operation', async () => {
   assert.equal(calls, 1)
   assert.equal(h.pair.get('255712345678').code, 'AB12-CD34')
 })
+
+test('PRINCE linked-state adapter stops code generation for linked credentials', async () => {
+  let calls = 0
+  const h = makeHarness(async () => { calls++; return 'AB12CD34' }, {
+    creds: { me: { id: '255712345678:1@s.whatsapp.net' }, account: { details: 'linked' } },
+    isLinked: (creds) => !!(creds?.registered === true || (creds?.me?.id && creds?.account))
+  })
+  await h.run()
+  assert.equal(calls, 0)
+  assert.equal(h.pair.has('255712345678'), false)
+})
