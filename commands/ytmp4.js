@@ -7,8 +7,8 @@ const MAX_BYTES = 64 * 1024 * 1024
 
 function safeName(value) {
   return String(value || 'youtube-video')
-    .replace(/[\\\\/:*?"<>|]+/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 70) || 'youtube-video'
 }
@@ -20,7 +20,7 @@ export default {
   desc: 'Download an authorized YouTube video directly with yt-dlp (no downloader API)',
   async run(zuko) {
     const query = String(zuko.text || '').trim()
-    if (!query) return zuko.reply('Matumizi: `.ytmp4 <YouTube link au jina la video>`')
+    if (!query) return zuko.reply('Matumizi: \`.ytmp4 <YouTube link au jina la video>\`')
 
     await zuko.react('🎬').catch(() => {})
     try {
@@ -35,7 +35,7 @@ export default {
         throw new Error('Tuma link halali ya YouTube au tafuta video kwa jina.')
       }
 
-      await zuko.reply(`⏳ *Napakua moja kwa moja kutoka YouTube…*\\n📌 ${item.title || 'Video'}\\n⚠️ Kikomo: 64 MB / hadi 720p inapopatikana.`)
+      await zuko.reply(\`⏳ *Napakua moja kwa moja kutoka YouTube…*\n📌 \${item.title || 'Video'}\n⚠️ Kikomo: 64 MB / hadi 720p inapopatikana.\`)
       const result = await ytdlpMedia('video', item.url, MAX_BYTES)
       if (result.buf.length > MAX_BYTES) throw new Error('Video imezidi kikomo cha 64 MB.')
 
@@ -43,13 +43,13 @@ export default {
       await zuko.sock.sendMessage(zuko.jid, {
         video: result.buf,
         mimetype: 'video/mp4',
-        fileName: `${safeName(title)}.mp4`,
-        caption: `🎬 *${title}*\\n🔗 ${item.url}\\n🏷️ yt-dlp (direct)`
+        fileName: \`\${safeName(title)}.mp4\`,
+        caption: \`🎬 *\${title}*\n🔗 \${item.url}\n🏷️ yt-dlp (direct)\`
       }, { quoted: zuko.msg })
       await zuko.react('✅').catch(() => {})
     } catch (error) {
       console.error('[ytmp4 direct]', error)
-      await zuko.reply(`❌ *YouTube video download imeshindwa*\\n${String(error?.message || error).slice(0, 450)}`)
+      await zuko.reply(\`❌ *YouTube video download imeshindwa*\n\${String(error?.message || error).slice(0, 450)}\`)
       await zuko.react('❌').catch(() => {})
     }
   }
