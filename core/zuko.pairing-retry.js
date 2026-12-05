@@ -1,9 +1,10 @@
 /**
- * Pairing-code retry coordinator. Kept independent from Baileys so its
- * lifecycle can be exercised against a deterministic fake WhatsApp socket.
+ * EXPERT Pair Code retry flow, adapted only to PRINCE's session/store names.
+ * One in-flight request per session; stop as soon as the socket is replaced,
+ * closed, opened, or WhatsApp marks the credentials as registered.
  */
 export async function zukoRequestPairingCode({
-  number, session, sock, creds, isLinked, sleep, setPair, log = {},
+  number, session, sock, creds, sleep, setPair, log = {},
   delays = [2000, 2500, 3500, 5000, 6000]
 }) {
   if (session.pairCodePromise) return session.pairCodePromise
@@ -11,9 +12,10 @@ export async function zukoRequestPairingCode({
     let lastError = 'WhatsApp did not return a pairing code.'
     for (let attempt = 0; attempt < delays.length; attempt++) {
       await sleep(delays[attempt])
-      if (session.sock !== sock || session.closed || session.opened || isLinked(creds)) {
-        if (session.opened || isLinked(creds)) setPair(number, null)
-        else if (session.sock !== sock || session.closed) {
+      if (session.sock !== sock || session.closed || session.opened || creds.registered) {
+        if (session.opened || creds.registered) {
+          setPair(number, null)
+        } else if (session.sock !== sock || session.closed) {
           setPair(number, {
             status: 'error',
             error: 'The WhatsApp connection closed before a pairing code could be generated. Please try again.',
@@ -25,10 +27,7 @@ export async function zukoRequestPairingCode({
       try {
         const rawCode = await sock.requestPairingCode(number)
         if (!rawCode) throw new Error('WhatsApp returned an empty pairing code.')
-        const normalizedCode = String(rawCode).replace(/[\s-]/g, '').toUpperCase()
-        if (!/^[A-Z0-9]{8}$/.test(normalizedCode)) throw new Error('WhatsApp returned a malformed pairing code.')
-        // WhatsApp expects the exact 8-character code; never insert a hyphen.
-        const code = normalizedCode
+        const code = String(rawCode).match(/.{1,4}/g)?.join('-') || String(rawCode)
         setPair(number, { status: 'ready', code, at: Date.now() })
         log.ok?.(`pairing code generated for ${number}`)
         return
