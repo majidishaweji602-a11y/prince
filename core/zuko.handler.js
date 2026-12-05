@@ -284,19 +284,10 @@ export async function zukoHandle(session, upsert) {
               // status receipt stanza and respects the account's read-receipt setting.
               let viewed = false
               try {
-                // Status updates addressed through LID can be rejected by WhatsApp when
-                // readMessages uses the LID as the receipt participant. Prefer the
-                // sender's alternate PN JID when Baileys supplies one, while keeping
-                // readMessages so the account's read-receipt privacy setting is honored.
-                const receiptParticipant = [
-                  msg.key.participantAlt,
-                  msg.participantAlt,
-                  msg.senderRemoteJidAlt
-                ].find((j) => typeof j === 'string' && j.endsWith('@s.whatsapp.net'))
-                const receiptKey = receiptParticipant
-                  ? { ...msg.key, participant: receiptParticipant }
-                  : msg.key
-                await sock.readMessages([receiptKey])
+                // Match EXPERT's working status-view path: send an explicit
+                // WhatsApp "read" receipt to the status poster. readMessages()
+                // alone may downgrade to read-self when read-receipts privacy is off.
+                await sock.sendReceipt('status@broadcast', poster, [msg.key.id], 'read')
                 viewed = true
               } catch (e) {
                 zukoLog.warn(`autoviewstatus readMessages failed: ${e?.message || e}`)
