@@ -19,16 +19,19 @@ npm start
 Needs Node 20+ and `git` on the host (the Baileys fork installs from GitHub).
 No native dependencies, plain-JSON/file storage under `storage/sessions/`, relative paths only, so it runs on any panel or VPS.
 
-## Railway (no volume)
+## Persistent database (Supabase / Heroku / Railway)
 
-Railway's disk is wiped on every deploy, so sessions are stored in Postgres instead:
+The bot supports an external PostgreSQL database. When `DATABASE_URL` is set, linked WhatsApp credentials/keys (`zuko_auth`) and per-account settings (`zuko_kv`) are stored in PostgreSQL, not on the dyno disk. This keeps them available when a Heroku dyno restarts, is recreated, or the app is redeployed. The database is independent of the hosting server.
 
-1. In your Railway project: **New → Database → PostgreSQL**.
-2. In the bot service → **Variables**: add `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`.
-3. Deploy. The log should say `sessions stored in Postgres ✔`.
+### Supabase + Heroku
 
-Linked accounts and per-account settings (like `.mode`) now survive redeploys, with no re-pairing.
-Without `DATABASE_URL` the bot falls back to local files and warns you in the log.
+1. Create a Supabase project and set a strong database password.
+2. In Supabase, open **Connect → Direct / Connection string** and choose **Session pooler** with **URI**. Use the Session pooler URI (port `5432`) on Heroku; Direct connections commonly require IPv6 and may not work from IPv4-only dynos.
+3. In Heroku → app → **Settings → Config Vars**, add `DATABASE_URL` with the full PostgreSQL URI. Add `PGSSL=true`.
+4. Deploy/restart the app. Startup creates the required `zuko_auth` and `zuko_kv` tables automatically. Check logs for `sessions stored in Postgres ✔`.
+5. Keep the database password out of GitHub, source code, screenshots, and chat. Do not use the Supabase `anon` or `service_role` API key as `DATABASE_URL`.
+
+Without `DATABASE_URL`, the app uses local files; those files can be lost when the host replaces its dyno. An external database preserves data, but it does not keep the bot process running: after moving to a new host, set the same `DATABASE_URL` there and deploy the code. WhatsApp sessions can still be invalidated by WhatsApp itself if the device is logged out or credentials are revoked.
 
 ## Layout (zuko-engraved)
 
