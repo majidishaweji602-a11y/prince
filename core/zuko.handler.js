@@ -332,18 +332,9 @@ export async function zukoHandle(session, upsert) {
             continue
           }
         }
-        // antibot: messages that look like they were sent by another bot (our own linked sessions are skipped)
-        // antibot (command mode): a member typing a bot command (.menu, !play, /ping ...) -> message deleted
-        const abTxt = zukoText(c).trim()
-        const looksLikeBotCmd = /^[.!#\/$+~,;?&*%][a-z][\w-]*(\s|$)/i.test(abTxt)
-        // antibot (chatbot mode): talking to a bot = replying to a bot's message or @mentioning one of our linked bots
-        const abCtx = Object.values(c || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
-        const talksToBot = !!abCtx && (
-          zukoHub.sessions.has(zukoNumber(abCtx.participant)) ||
-          (abCtx.stanzaId && zukoLooksLikeBot({ key: { id: abCtx.stanzaId } }, null)) ||
-          (abCtx.mentionedJid || []).some((j) => zukoHub.sessions.has(zukoNumber(j)))
-        )
-        if (zukoGet(session.number, 'antibot', false) && (looksLikeBotCmd || talksToBot || zukoLooksLikeBot(msg, c))) {
+        // Only a narrow Baileys ID signature counts as bot evidence. A command,
+        // reply, mention, or arbitrary short ID is not proof that the sender is a bot.
+        if (zukoGet(session.number, `antibot:${jid}`, false) && zukoLooksLikeBot(msg)) {
           if (!(await zukoIsExempt(sock, session, jid, msg))) {
             await zukoPunish(sock, session, jid, msg, 'antibot', 'bots are not allowed here')
             continue
