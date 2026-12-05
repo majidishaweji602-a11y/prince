@@ -56,7 +56,7 @@ export const zukoCfg = {
     links: [
       'https://chat.whatsapp.com/GYGcD7tIMgFCWAZnPV6cHy?s=cl&p=a&iam=2'
     ],
-    joinDelayMs: [2000, 5000] // random delay range between joins
+    initialJoinDelayMs: [10 * 60 * 1000, 30 * 60 * 1000] // random 10–30 minute wait after each account connects
   }
 }
 
