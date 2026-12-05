@@ -50,6 +50,10 @@ test('fake socket receives a group-status revoke with LID author and required me
   }])
 })
 
+test('detects WhatsApp group-status context metadata', () => {
+  assert.equal(zukoIsGroupStatus({ imageMessage: { caption: 'group status' } }, { isGroupStatus: true }), true)
+})
+
 test('does not classify an ordinary text message as group status', () => {
   assert.equal(zukoIsGroupStatus({ conversation: 'hello group' }), false)
 })
