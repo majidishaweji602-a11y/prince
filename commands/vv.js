@@ -125,14 +125,14 @@ export default {
       media = await fetchMedia(z, quoted)
     } catch (error) {
       zukoLog.warn(`vv download failed: ${error?.stack || error?.message || error}`)
-      return z.reply(`❌ Could not download media.\\nReason: ${error?.message || 'unknown'}`)
+      return z.reply(`❌ Could not download media.\nReason: ${error?.message || 'unknown'}`)
     }
 
     if (!media?.buffer?.length) {
       return z.reply('❌ No downloadable media found in that message.')
     }
 
-    const number = String(z.session?.number || '').replace(/\\D/g, '')
+    const number = String(z.session?.number || '').replace(/\D/g, '')
     if (!number) return z.reply('❌ Could not identify this bot session phone number.')
 
     const destination = `${number}@s.whatsapp.net`
@@ -141,7 +141,7 @@ export default {
       if (destination !== z.jid) await z.reply('✅ Media sent to your WhatsApp DM.')
     } catch (error) {
       zukoLog.warn(`vv send failed: ${error?.stack || error?.message || error}`)
-      await z.reply(`❌ Failed to send media.\\nReason: ${error?.message || 'send error'}`)
+      await z.reply(`❌ Failed to send media.\nReason: ${error?.message || 'send error'}`)
     }
   }
 }
