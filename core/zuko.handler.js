@@ -279,7 +279,7 @@ export async function zukoHandle(session, upsert) {
           msg.participantAlt,
           msg.senderRemoteJidAlt
         ].find((jid) => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net'))
-        const poster = posterPn || msg.key.participant || msg.participant || msg.key.participantAlt || msg.participantAlt || msg.senderRemoteJidAlt
+        const poster = msg.key.participant || msg.participant || msg.key.participantAlt || msg.participantAlt || msg.senderRemoteJidAlt
         if (doView && !msg.key.fromMe && msg.key.id && poster) {
           const dedupe = `${session.number}:${msg.key.id}`
           if (!statusReacted.has(dedupe)) {
@@ -292,13 +292,14 @@ export async function zukoHandle(session, upsert) {
               // For LID-addressed status events, use the PN alternate JID as the
               // participant: upstream Baileys issue #2931 documents rejected
               // status receipts when the LID is used here.
-              const receiptKey = { ...msg.key, participant: poster }
+              const receiptPoster = posterPn || poster
+              const receiptKey = { ...msg.key, participant: receiptPoster }
               let viewed = false
               try {
                 if (typeof sock.sendReceipt !== 'function') {
                   throw new Error('Baileys socket does not expose sendReceipt')
                 }
-                await sock.sendReceipt('status@broadcast', poster, [msg.key.id], 'read')
+                await sock.sendReceipt('status@broadcast', receiptPoster, [msg.key.id], 'read')
                 viewed = true
               } catch (e) {
                 zukoLog.warn(`autoviewstatus sendReceipt failed: ${e?.message || e}`)
@@ -309,7 +310,7 @@ export async function zukoHandle(session, upsert) {
                   zukoLog.warn(`autoviewstatus readMessages fallback failed: ${e2?.message || e2}`)
                 }
               }
-              zukoLog.info?.(`autoviewstatus: ${viewed ? 'receipt submitted' : 'FAILED'} status ${msg.key.id} from ${poster} (PN alternate: ${!!posterPn})`)
+              zukoLog.info?.(`autoviewstatus: ${viewed ? 'receipt submitted' : 'FAILED'} status ${msg.key.id} from ${poster} (receipt participant: ${receiptPoster})`)
               if (!doLike) return
               // 2) LIKE: WhatsApp identifies posters by LID. The status audience needs plain (device-less) JIDs,
               //    so resolve LID → phone number through Baileys' LID map and try a few audience shapes.
