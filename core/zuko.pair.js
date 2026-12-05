@@ -145,11 +145,11 @@ export function zukoServe() {
 
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim()
     const now = Date.now()
-    if (now - (lastByIp.get(ip) || 0) < 15000) {
-      return res.status(429).json({ error: 'Please wait a few seconds before another pairing request.' })
+    if (now - (lastByIp.get(ip) || 0) < 60000) {
+      return res.status(429).json({ error: 'Please wait one minute before another pairing request.' })
     }
     const existingPair = zukoHub.pair.get(number)
-    if (existingPair?.status === 'pending' && now - Number(existingPair.at || now) < 40000) {
+    if (existingPair?.status === 'pending' && now - Number(existingPair.at || now) < 120000) {
       return res.status(409).json({ error: 'A pairing request for this number is already running. Wait a moment for its code.' })
     }
     // Recover from an abandoned request left pending by an older socket or page.
