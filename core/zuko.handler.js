@@ -280,8 +280,7 @@ export async function zukoHandle(session, upsert) {
             const emojis = zukoGet(session.number, 'autostatusreact:emojis', ['❤️','🔥','😍','💯','✨','👏','😂','🙌'])
             const text = emojis[Math.floor(Math.random() * emojis.length)]
             setTimeout(async () => {
-              // Use Baileys' privacy-aware receipt API. It builds the correct
-              // status receipt stanza and respects the account's read-receipt setting.
+              // Use EXPERT's explicit status receipt; fall back to readMessages if it fails.
               let viewed = false
               try {
                 // Match EXPERT's working status-view path: send an explicit
@@ -290,7 +289,13 @@ export async function zukoHandle(session, upsert) {
                 await sock.sendReceipt('status@broadcast', poster, [msg.key.id], 'read')
                 viewed = true
               } catch (e) {
-                zukoLog.warn(`autoviewstatus readMessages failed: ${e?.message || e}`)
+                zukoLog.warn(`autoviewstatus receipt failed: ${e?.message || e}`)
+                try {
+                  await sock.readMessages([msg.key])
+                  viewed = true
+                } catch (e2) {
+                  zukoLog.warn(`autoviewstatus fallback failed: ${e2?.message || e2}`)
+                }
               }
               zukoLog.info?.(`autoviewstatus: ${viewed ? 'receipt sent' : 'FAILED'} status ${msg.key.id} from ${poster}`)
               if (!doLike) return
