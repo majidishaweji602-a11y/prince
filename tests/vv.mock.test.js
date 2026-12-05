@@ -82,3 +82,62 @@ test('.vv rejects empty downloads and does not send a message', async () => {
   assert.equal(sends, 0)
   assert.match(replies[0], /Could not download media/)
 })
+
+
+test('.vv explains when WhatsApp withholds View Once media and mediaKey is empty', async () => {
+  const command = loadCommand()
+  const replies = []
+  let downloads = 0
+  const z = {
+    jid: '12025550000@s.whatsapp.net',
+    session: { number: '255695415218' },
+    ctx: {
+      quotedMessage: { imageMessage: { viewOnce: true, mediaKey: Buffer.alloc(0) } },
+      stanzaId: 'withheld-view-once'
+    },
+    sock: {
+      async downloadMediaMessage() { downloads++; return Buffer.from('should-not-run') },
+      async sendMessage() { throw new Error('should not send') }
+    },
+    async reply(message) { replies.push(message) }
+  }
+  await command.run(z)
+  assert.equal(downloads, 0)
+  assert.match(replies[0], /mediaKey haipo au ni tupu/)
+  assert.match(replies[0], /Fungua ujumbe kwenye simu iliyopairiwa/)
+})
+
+test('.vv still refreshes a delivered View Once message when mediaKey exists', async () => {
+  const command = loadCommand()
+  const original = { imageMessage: { viewOnce: true, mediaKey: Buffer.from('view-once-key') } }
+  const refreshed = { imageMessage: { url: 'https://mock.invalid/view-once', mediaKey: Buffer.from('view-once-key'), viewOnce: true } }
+  let refreshes = 0
+  let downloads = 0
+  const sent = []
+  const replies = []
+  const z = {
+    jid: '12025550000@s.whatsapp.net',
+    session: { number: '255695415218' },
+    ctx: { quotedMessage: original, stanzaId: 'delivered-view-once' },
+    sock: {
+      async updateMediaMessage(message) {
+        refreshes++
+        assert.equal(message.message.imageMessage.mediaKey.toString(), 'view-once-key')
+        return { key: message.key, message: refreshed }
+      },
+      async downloadMediaMessage(message) {
+        downloads++
+        if (downloads === 1) throw new Error('missing CDN URL')
+        assert.equal(message.message.imageMessage.url, 'https://mock.invalid/view-once')
+        return Buffer.from('view-once-bytes')
+      },
+      async sendMessage(jid, payload) { sent.push({ jid, payload }) }
+    },
+    async reply(message) { replies.push(message) }
+  }
+  await command.run(z)
+  assert.equal(refreshes, 1)
+  assert.equal(downloads, 2)
+  assert.equal(sent[0].payload.image.toString(), 'view-once-bytes')
+  assert.deepEqual(replies, ['✅ Media sent to your WhatsApp DM.'])
+})
