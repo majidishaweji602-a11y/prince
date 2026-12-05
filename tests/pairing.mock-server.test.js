@@ -33,7 +33,7 @@ test('fake WhatsApp server: retries temporary negotiation failures then publishe
   assert.equal(calls, 3)
   assert.deepEqual(h.waits, [1, 2, 3])
   assert.equal(h.pair.get('255712345678').status, 'ready')
-  assert.equal(h.pair.get('255712345678').code, 'AB12-CD34')
+  assert.equal(h.pair.get('255712345678').code, 'AB12CD34')
 })
 
 test('fake WhatsApp server: malformed codes are rejected and retries are bounded', async () => {
@@ -76,5 +76,5 @@ test('concurrent requests share one in-flight pairing operation', async () => {
   release()
   await Promise.all([first, second])
   assert.equal(calls, 1)
-  assert.equal(h.pair.get('255712345678').code, 'AB12-CD34')
+  assert.equal(h.pair.get('255712345678').code, 'AB12CD34')
 })
