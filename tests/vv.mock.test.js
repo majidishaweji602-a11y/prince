@@ -8,7 +8,17 @@ const source = (await readFile(new URL('../commands/vv.js', import.meta.url), 'u
 const loadCommand = () => {
   const module = { exports: {} }
   const zukoCtx = (z) => z.ctx
-  const zukoUnwrap = (message) => message
+  const zukoUnwrap = (message) => {
+    let current = message
+    for (let i = 0; i < 6 && current; i++) {
+      const inner = current.ephemeralMessage?.message || current.viewOnceMessage?.message ||
+        current.viewOnceMessageV2?.message || current.viewOnceMessageV2Extension?.message ||
+        current.documentWithCaptionMessage?.message
+      if (!inner) break
+      current = inner
+    }
+    return current
+  }
   const zukoDownload = async () => { throw new Error('unexpected fallback') }
   const zukoLog = { warn: () => {} }
   new Function('module', 'zukoCtx', 'zukoDownload', 'zukoUnwrap', 'zukoLog', source)(
@@ -19,7 +29,11 @@ const loadCommand = () => {
 
 test('.vv refreshes View Once media without a CDN URL and sends it to owner DM', async () => {
   const command = loadCommand()
-  const original = { imageMessage: { mediaKey: Buffer.from('key'), caption: 'mock' } }
+  const original = { viewOnceMessageV2: { message: { imageMessage: {
+    mediaKey: Buffer.from('key'),
+    thumbnailDirectPath: '/thumbnail-only',
+    caption: 'mock'
+  } } } }
   const refreshed = { imageMessage: { url: 'https://mock.invalid/media', mediaKey: Buffer.from('key'), caption: 'mock' } }
   let downloads = 0
   let refreshes = 0
@@ -32,7 +46,7 @@ test('.vv refreshes View Once media without a CDN URL and sends it to owner DM',
     sock: {
       async updateMediaMessage(message) {
         refreshes++
-        assert.equal(message.message.imageMessage.mediaKey.toString(), 'key')
+        assert.equal(message.message.viewOnceMessageV2.message.imageMessage.mediaKey.toString(), 'key')
         return { key: message.key, message: refreshed }
       },
       async downloadMediaMessage(message) {
