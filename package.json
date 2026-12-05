@@ -1,7 +1,7 @@
 {
-  "name": "nexus-md",
+  "name": "prince-mini-bot",
   "version": "1.0.0",
-  "description": "NEXUS-MD WhatsApp bot",
+  "description": "PRINCE MINI BOT WhatsApp bot",
   "type": "module",
   "main": "index.js",
   "scripts": {
@@ -27,6 +27,6 @@
     "tesseract.js": "^5.1.1",
     "@fal-ai/client": "^1.11.0"
   },
-  "author": "ZUKO",
+  "author": "Prince Mini Bot",
   "license": "MIT"
 }
