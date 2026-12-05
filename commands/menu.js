@@ -17,7 +17,7 @@ const READ_MORE = String.fromCharCode(8206).repeat(4001)
 
 // ── realms: icon, title, command names ──────────────────────
 const REALMS = [
-  { icon: '🧠', key: 'ai', title: 'AI REALM', cmds: ['ai', 'claude', 'gemini', 'aio'] },
+  { icon: '🧠', key: 'ai', title: 'AI REALM', cmds: ['ai', 'claude', 'gemini', 'aio', 'aivideo'] },
   {
     icon: '📥', key: 'media', title: 'MEDIA VAULT',
     cmds: ['play', 'playvideo', 'ytmp3', 'ytmp4', 'video', 'dl', 'download', 'tourl', 'toimage', 'toaudio', 'sticker', 'tts', 'qr', 'getpp', 'savestatus', 'vv']
