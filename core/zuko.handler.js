@@ -177,7 +177,7 @@ async function sendOwnerCopy(session, original, title, body) {
   const ownerJid = `${session.number}@s.whatsapp.net`
   try {
     const content = original?.message || {}
-    const m = content.ephemeralMessage?.message || content.viewOnceMessageV2?.message || content.viewOnceMessage?.message || content
+    const m = unwrapViewOnce(content)
     const t = mediaType(m)
     await sock.sendMessage(ownerJid, { text: `${title}\n${body}` })
     if (t) {
