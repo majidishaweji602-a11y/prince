@@ -213,7 +213,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
     ...(version ? { version } : {}),
     logger,
     printQRInTerminal: false,
-    browser: ZukoBrowsers.ubuntu('Chrome'),
+    browser: ZukoBrowsers.android('Chrome'),
     auth: { creds: state.creds, keys: zukoKeyStore(state.keys, logger) },
     markOnlineOnConnect: false,
     syncFullHistory: false,
