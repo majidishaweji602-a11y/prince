@@ -116,17 +116,41 @@ export default {
       return zuko.reply('⏳ Ombi la namba hii linaendelea. Subiri kidogo.')
     }
 
-    const registered = await zukoIsRegistered(number)
+    let registered = await zukoIsRegistered(number)
 
     if (registered) {
-      await zukoResendWelcome(number)
-
-      if (zukoHub.sessions.get(number)?.opened) {
+      const current = zukoHub.sessions.get(number)
+      if (current?.opened) {
+        await zukoResendWelcome(number)
         return zuko.reply('✅ Namba hii tayari imeconnect.')
       }
 
+      // Try the saved session briefly. If WhatsApp reports loggedOut, the socket
+      // handler deletes its auth; then fall through and request a fresh pairing code.
       await zukoStartSock(number)
-      return zuko.reply('🔄 Namba hii ilishawahi kuunganishwa. Ninarudisha connection yake; pairing code mpya haihitajiki.')
+      const reconnectStarted = Date.now()
+      while (Date.now() - reconnectStarted < 10000) {
+        if (zukoHub.sessions.get(number)?.opened) {
+          await zukoResendWelcome(number)
+          return zuko.reply('✅ Connection ya zamani imerudi; bot imeunganishwa tena.')
+        }
+        registered = await zukoIsRegistered(number)
+        if (!registered) break
+        const active = zukoHub.sessions.get(number)
+        // A closed socket with credentials still present can mean a competing
+        // login/conflict. Preserve credentials; do not erase a potentially valid link.
+        if (active?.closed) {
+          return zuko.reply('⚠️ Connection imefungwa lakini WhatsApp bado inaonyesha session. Angalia kama kifaa kingine kimeunganishwa, kisha jaribu tena.')
+        }
+        await zukoSleep(500)
+      }
+
+      registered = await zukoIsRegistered(number)
+      if (registered) {
+        return zuko.reply('⏳ Bado najaribu kurudisha connection. Subiri kidogo kisha bonyeza Connect Bot tena.')
+      }
+      // Logged-out/stale credentials were removed by the socket handler.
+      // Continue below to create a genuinely new pairing code.
     }
 
     if (
