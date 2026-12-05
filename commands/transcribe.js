@@ -1,6 +1,4 @@
 // ⟦ZUKO⟧ .transcribe — transcribe a quoted WhatsApp voice note/audio using Groq Whisper
-import { downloadContentFromMessage } from '@rennzsync/baileys'
-
 function unwrap(message) {
   let m = message
   for (let i = 0; i < 4; i++) {
@@ -28,6 +26,8 @@ export default {
     if (Number(audio.fileLength || 0) > 25 * 1024 * 1024) return z.reply('❌ Audio is too large. Maximum size is 25 MB.')
     await z.react('🎧').catch(() => {})
     try {
+      const { downloadContentFromMessage } = await import('@rennzsync/baileys')
+      if (typeof downloadContentFromMessage !== 'function') throw new Error('Media download is unavailable')
       const stream = await downloadContentFromMessage(audio, media.audioMessage ? 'audio' : 'document')
       const chunks = []
       let total = 0
