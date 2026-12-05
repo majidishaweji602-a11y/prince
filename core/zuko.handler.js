@@ -211,8 +211,12 @@ const statusReacted = new Set()
 
 export async function zukoHandle(session, upsert) {
   // Statuses that arrive while reconnecting come as 'append'; still process fresh ones.
+  // Statuses remain valid for up to 24 hours. On reconnect Baileys may replay
+  // them as "append"; the old 10-minute cutoff silently skipped most live statuses.
   const freshStatus = upsert.type === 'append' && (upsert.messages || []).some((m) =>
-    m?.key?.remoteJid === 'status@broadcast' && !m.key.fromMe && (Date.now() / 1000 - Number(m.messageTimestamp || 0)) < 600)
+    m?.key?.remoteJid === 'status@broadcast' &&
+    !m.key.fromMe &&
+    (Date.now() / 1000 - Number(m.messageTimestamp || 0)) < 24 * 60 * 60)
   // Cache append/history messages too: Baileys can deliver a message in an offline
   // batch first, then emit its revoke later through messages.update.
   if (upsert.type !== 'notify' && !freshStatus) {
