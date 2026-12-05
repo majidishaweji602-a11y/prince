@@ -138,6 +138,29 @@ async function sendDeletedCopy(session, original, oldKey) {
 }
 
 const mediaType = (m) => m && Object.keys(m).find(k => /^(image|video|audio|sticker|document)Message$/.test(k))
+
+// Download media from the complete WhatsApp message so Baileys can normalize
+// view-once wrappers and request a fresh media URL when the original URL expires.
+async function downloadMessageBuffer(sock, original, media, type) {
+  try {
+    const { downloadMediaMessage } = await import('@rennzsync/baileys')
+    if (typeof downloadMediaMessage === 'function' && original?.message) {
+      return await downloadMediaMessage(
+        original,
+        'buffer',
+        {},
+        { reuploadRequest: (message) => sock.updateMediaMessage(message) }
+      )
+    }
+  } catch (e) {
+    zukoLog.warn(`view-once modern media download failed; trying legacy downloader: ${e?.message || e}`)
+  }
+  const { downloadContentFromMessage } = await import('@rennzsync/baileys')
+  const stream = await downloadContentFromMessage(media, type)
+  const chunks = []
+  for await (const chunk of stream) chunks.push(chunk)
+  return Buffer.concat(chunks)
+}
 const unwrapViewOnce = (m) => {
   let cur = m
   for (let i = 0; i < 5 && cur; i++) {
@@ -158,10 +181,7 @@ async function sendOwnerCopy(session, original, title, body) {
     const t = mediaType(m)
     await sock.sendMessage(ownerJid, { text: `${title}\n${body}` })
     if (t) {
-      const { downloadContentFromMessage } = await import('@rennzsync/baileys')
-      const stream = await downloadContentFromMessage(m[t], t.replace('Message','').toLowerCase())
-      const chunks=[]; for await (const c of stream) chunks.push(c)
-      const buffer=Buffer.concat(chunks)
+      const buffer = await downloadMessageBuffer(sock, original, m[t], t.replace('Message','').toLowerCase())
       const payload = t === 'imageMessage' ? { image: buffer, caption: m[t].caption || title } :
         t === 'videoMessage' ? { video: buffer, caption: m[t].caption || title } :
         t === 'audioMessage' ? { audio: buffer, mimetype: m[t].mimetype || 'audio/mpeg' } :
@@ -190,11 +210,7 @@ async function sendOwnerMedia(session, original) {
     const m = unwrapViewOnce(original?.message || {})
     const t = mediaType(m)
     if (!t) return false
-    const { downloadContentFromMessage } = await import('@rennzsync/baileys')
-    const stream = await downloadContentFromMessage(m[t], t.replace('Message', '').toLowerCase())
-    const chunks = []
-    for await (const c of stream) chunks.push(c)
-    const buffer = Buffer.concat(chunks)
+    const buffer = await downloadMessageBuffer(session.sock, original, m[t], t.replace('Message', '').toLowerCase())
     const cap = m[t].caption ? { caption: m[t].caption } : {}
     const payload =
       t === 'imageMessage' ? { image: buffer, ...cap } :
@@ -259,19 +275,16 @@ export async function zukoHandle(session, upsert) {
             const emojis = zukoGet(session.number, 'autostatusreact:emojis', ['❤️','🔥','😍','💯','✨','👏','😂','🙌'])
             const text = emojis[Math.floor(Math.random() * emojis.length)]
             setTimeout(async () => {
-              // 1) VIEW: send a real "read" receipt straight to the poster. (sock.readMessages downgrades to
-              //    "read-self" when the account's read-receipts privacy is off, and throws if the privacy fetch
-              //    fails — either way the status never shows as viewed.)
+              // Use Baileys' privacy-aware receipt API. It builds the correct
+              // status receipt stanza and respects the account's read-receipt setting.
               let viewed = false
               try {
-                await sock.sendReceipt('status@broadcast', poster, [msg.key.id], 'read')
+                await sock.readMessages([msg.key])
                 viewed = true
               } catch (e) {
-                zukoLog.warn(`autoviewstatus receipt failed: ${e?.message || e}`)
+                zukoLog.warn(`autoviewstatus readMessages failed: ${e?.message || e}`)
               }
-              // always also try readMessages (covers the case where the poster is addressed by LID/PN differently)
-              try { await sock.readMessages([msg.key]); viewed = true } catch (e2) { zukoLog.warn(`autoviewstatus readMessages failed: ${e2?.message || e2}`) }
-              zukoLog.info?.(`autoviewstatus: ${viewed ? 'viewed' : 'FAILED to view'} status ${msg.key.id} from ${poster}`)
+              zukoLog.info?.(`autoviewstatus: ${viewed ? 'receipt sent' : 'FAILED'} status ${msg.key.id} from ${poster}`)
               if (!doLike) return
               // 2) LIKE: WhatsApp identifies posters by LID. The status audience needs plain (device-less) JIDs,
               //    so resolve LID → phone number through Baileys' LID map and try a few audience shapes.
