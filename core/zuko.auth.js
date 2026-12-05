@@ -18,7 +18,7 @@ export async function zukoAuthInit() {
     return
   }
   // Railway's public proxy and Heroku Postgres need SSL; Railway's private network does not
-  const ssl = /rlwy\.net|proxy|amazonaws\.com|heroku/.test(URL) || process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined
+  // Supabase requires TLS. Heroku dynos may be IPv4-only, so use Supabase Session Pooler (port 5432) there.\n  const ssl = /supabase\.co|pooler\.supabase\.com|rlwy\.net|proxy|amazonaws\.com|heroku/i.test(URL) || process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined
   pool = new pg.Pool({ connectionString: URL, ssl, max: 5 })
   await pool.query(`create table if not exists zuko_auth (
     session text not null, key text not null, value text not null,
@@ -28,7 +28,7 @@ export async function zukoAuthInit() {
 }
 
 // round-trip time to Postgres in ms (null when running without a database)
-export async function zukoDbPing() {
+export async function zukoAuthClose() {\n  if (!pool) return\n  const current = pool\n  pool = null\n  await current.end()\n}\n\nexport async function zukoDbPing() {
   if (!pool) return null
   const t0 = Date.now()
   await pool.query('select 1')
