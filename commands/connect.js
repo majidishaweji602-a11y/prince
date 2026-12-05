@@ -74,6 +74,14 @@ async function waitForPairCode(number, timeout = 30000) {
     await zukoSleep(500)
   }
 
+  const pending = zukoHub.pair.get(number)
+  if (pending?.status === 'pending') {
+    zukoHub.pair.set(number, {
+      status: 'error',
+      error: 'Pairing code timed out. Please request a fresh code.',
+      at: Date.now()
+    })
+  }
   return zukoHub.pair.get(number)
 }
 
