@@ -9,6 +9,7 @@ import { zukoGroupHooks } from '../lib/zuko.grouphooks.js'
 import { zukoGroup } from '../lib/zuko.admin.js'
 import { zukoIsExempt, zukoPunish } from '../lib/zuko.shield.js'
 import { zukoLooksLikeBot, zukoIsOwnSession, zukoIsGroupStatus } from '../lib/zuko.antibot.js'
+import { zukoStatusPoster } from '../lib/zuko.status.js'
 import { zukoPresenceOnMessage } from '../lib/zuko.presence.js'
 import { antibugScan } from '../commands/antibug.js'
 import { zukoChatbot } from '../lib/zuko.chatbot.js'
@@ -274,13 +275,7 @@ export async function zukoHandle(session, upsert) {
         // Baileys v7 status events may carry the publisher as a LID while
         // exposing the phone-number JID in an alternate-address field.
         // Prefer that PN for the status receipt participant when available.
-        const posterPn = [
-          msg.key.participantAlt,
-          msg.key.remoteJidAlt,
-          msg.participantAlt,
-          msg.senderRemoteJidAlt
-        ].find((jid) => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net'))
-        const poster = msg.key.participant || msg.participant || msg.key.participantAlt || msg.participantAlt || msg.senderRemoteJidAlt
+        const { poster, posterPn } = zukoStatusPoster(msg)
         if (doView && !msg.key.fromMe && msg.key.id && poster) {
           const dedupe = `${session.number}:${msg.key.id}`
           if (!statusReacted.has(dedupe)) {
