@@ -82,8 +82,8 @@ export default {
         await zuko.sock.sendMessage(zuko.jid, {
           video: buffer,
           mimetype: 'video/mp4',
-          fileName: safeFileName(item.title, i),
-          caption: `📸 *Instagram Video ${i + 1}/${videos.length}*\n🔗 ${input}`
+          fileName: safeFileName(`Instagram-${i + 1}`, i),
+          caption: '📸 *Instagram*'
         }, { quoted: zuko.msg })
         sent++
       }
