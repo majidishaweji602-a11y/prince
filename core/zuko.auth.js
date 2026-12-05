@@ -6,7 +6,10 @@ import { zukoAuthState, zukoBufferJSON, zukoInitCreds, zukoProto } from './zuko.
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoLog } from '../lib/zuko.utils.js'
 
-const URL = process.env.DATABASE_URL
+// Supabase Session Pooler (IPv4-friendly for Heroku). Replace the placeholder locally in this file.
+// Keep the database password private; do not paste it into chat or expose this repository.
+const EMBEDDED_DATABASE_URL = 'postgresql://postgres.icqibgtlhsevvqukziip:YOUR_DATABASE_PASSWORD@aws-1-eu-west-1.pooler.supabase.com:5432/postgres'
+const URL = process.env.DATABASE_URL || (EMBEDDED_DATABASE_URL.includes('YOUR_DATABASE_PASSWORD') ? '' : EMBEDDED_DATABASE_URL)
 export const zukoUsingDb = !!URL
 let pool = null
 
