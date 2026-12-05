@@ -1,37 +1,102 @@
 import { zukoHub } from '../core/zuko.hub.js'
-import { zukoStartSock, zukoIsRegistered, zukoDropSession, zukoResendWelcome } from '../core/zuko.sock.js'
+import {
+  zukoStartSock,
+  zukoIsRegistered,
+  zukoDropSession,
+  zukoResendWelcome
+} from '../core/zuko.sock.js'
 import { zukoSleep } from '../lib/zuko.utils.js'
 
 const VALID = /^\d{7,15}$/
-export default {
-  name: 'pair', aliases: ['paircode'], desc: 'Generate a WhatsApp pairing code for a phone number.',
-  async run(zuko) {
-    const number = String(zuko.args[0] || '').replace(/\D/g, '')
-    if (!VALID.test(number)) return zuko.reply(`📲 Usage: ${zuko.prefix}pair <number with country code>\nExample: ${zuko.prefix}pair 2348012345678`)
-    if (zukoHub.pair.get(number)?.status === 'pending') return zuko.reply('⏳ A pairing request for this number is already running.')
-    const registered = await zukoIsRegistered(number)
-    if (registered) {
-      await zukoResendWelcome(number)
-      if (zukoHub.sessions.get(number)?.opened) return zuko.reply('✅ This number is already paired and connected.')
-      await zukoStartSock(number)
-      return zuko.reply('🔄 Namba hii ilishawahi kuunganishwa. Ninarudisha connection yake; hakuna pairing code mpya inayohitajika.')
+
+async function waitForPairCode(number, timeout = 30000) {
+  const started = Date.now()
+
+  while (Date.now() - started < timeout) {
+    const result = zukoHub.pair.get(number)
+
+    if (result?.status === 'ready' && result.code) return result
+    if (result?.status === 'error') {
+      throw new Error(result.error || 'WhatsApp rejected the pairing request')
     }
-    if (zukoHub.sessions.size >= 50 && !zukoHub.sessions.has(number)) return zuko.reply('❌ Session limit reached.')
+
+    await zukoSleep(500)
+  }
+
+  return zukoHub.pair.get(number)
+}
+
+export default {
+  name: 'pair',
+  aliases: ['paircode'],
+  desc: 'Generate a WhatsApp pairing code for a phone number.',
+
+  async run(zuko) {
+    const number = String(zuko.args?.[0] || '').replace(/\D/g, '')
+
+    if (!VALID.test(number)) {
+      return zuko.reply(
+        '📲 Tumia: ' + zuko.prefix + 'pair namba-yenye-country-code\n' +
+        'Mfano: ' + zuko.prefix + 'pair 255712345678'
+      )
+    }
+
+    if (zukoHub.pair.get(number)?.status === 'pending') {
+      return zuko.reply('⏳ Ombi la pairing la namba hii linaendelea. Subiri code itokee.')
+    }
+
     try {
+      const registered = await zukoIsRegistered(number)
+
+      if (registered) {
+        await zukoResendWelcome(number)
+
+        if (zukoHub.sessions.get(number)?.opened) {
+          return zuko.reply('✅ Namba hii tayari imepairiwa na imeunganishwa.')
+        }
+
+        await zukoStartSock(number)
+        return zuko.reply('🔄 Namba hii ilishawahi kuunganishwa. Ninarudisha connection yake; pairing code mpya haihitajiki.')
+      }
+
+      if (zukoHub.sessions.size >= 50 && !zukoHub.sessions.has(number)) {
+        return zuko.reply('❌ Server imejaa kwa sasa. Jaribu tena baadaye.')
+      }
+
       await zukoDropSession(number)
       zukoHub.pair.set(number, { status: 'pending', at: Date.now() })
-      await zuko.reply(`⏳ Requesting pairing code for +${number}…`)
+
+      await zuko.reply('⏳ Natengeneza pairing code kwa +' + number + '...')
       await zukoStartSock(number, { wantCode: true })
+
       const result = await waitForPairCode(number, 30000)
-      if (result?.status === 'ready' && result.code) return zuko.buttons({
-        text: `🔐 *WhatsApp Pairing Code*\n\n📱 Number: +${number}\n🔑 Code: *${result.code}*\n\nOn that phone, open WhatsApp → Linked devices → Link a device → Link with phone number.\n\n👇 Tap the button to copy the code.`,
-        buttons: [{ text: '📋 Copy Code', copy: result.code }]
+
+      if (result?.status === 'ready' && result.code) {
+        const message =
+          '🔐 *WHATSAPP PAIRING CODE*\n\n' +
+          '📱 Namba: +' + number + '\n' +
+          '🔑 Code: *' + result.code + '*\n\n' +
+          'WhatsApp → Linked devices → Link a device → ' +
+          'Link with phone number → ingiza code hiyo bila kuongeza alama.'
+
+        try {
+          return await zuko.buttons({
+            text: message,
+            buttons: [{ text: '📋 Copy Code', copy: result.code }]
+          })
+        } catch {
+          return zuko.reply(message)
+        }
+      }
+
+      return zuko.reply('⌛ Code haijapatikana ndani ya muda uliotarajiwa. Jaribu tena baada ya dakika moja.')
+    } catch (error) {
+      zukoHub.pair.set(number, {
+        status: 'error',
+        error: error?.message || String(error),
+        at: Date.now()
       })
-      if (result?.status === 'error') return zuko.reply(`❌ Could not generate a pairing code: ${result.error || 'WhatsApp rejected the request'}`)
-      return zuko.reply('⌛ Pairing request started, but the code is not ready yet. Try again in a few seconds or use the web pairing page.')
-    } catch (e) {
-      zukoHub.pair.delete(number)
-      return zuko.reply(`❌ Pairing failed: ${e.message}`)
+      return zuko.reply('❌ Pairing imeshindikana: ' + (error?.message || error))
     }
   }
-            }
+}
