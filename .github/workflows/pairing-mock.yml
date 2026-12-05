@@ -1,0 +1,41 @@
+name: PRINCE Pairing Mock Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'core/zuko.pairing-retry.js'
+      - 'core/zuko.sock.js'
+      - 'core/zuko.auth.js'
+      - 'core/zuko.pair.js'
+      - 'commands/connect.js'
+      - 'tests/pairing.mock.test.js'
+      - '.github/workflows/pairing-mock.yml'
+  pull_request:
+    paths:
+      - 'core/zuko.pairing-retry.js'
+      - 'core/zuko.sock.js'
+      - 'core/zuko.auth.js'
+      - 'core/zuko.pair.js'
+      - 'commands/connect.js'
+      - 'tests/pairing.mock.test.js'
+      - '.github/workflows/pairing-mock.yml'
+  workflow_dispatch:
+
+jobs:
+  pairing-mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check pairing-related JavaScript syntax
+        run: |
+          node --check core/zuko.pairing-retry.js
+          node --check core/zuko.sock.js
+          node --check core/zuko.auth.js
+          node --check core/zuko.pair.js
+          node --check commands/connect.js
+      - name: Run mocked pairing tests
+        run: node --test tests/pairing.mock.test.js
