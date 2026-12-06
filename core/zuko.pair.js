@@ -50,7 +50,7 @@ export function zukoServe() {
   app.use(express.json({ limit: '8kb' }))
 
   // PROOO premium admin gate. The app-name check keeps this isolated to the dedicated test server.
-  const premiumEnabled = process.env.HEROKU_APP_NAME === 'prooo-db9dd2c16d69' || process.env.PREMIUM_ADMIN_ENABLED === 'true'
+  const premiumEnabled = process.env.HEROKU_APP_NAME === 'prooo-db9dd2c16d69' && process.env.PREMIUM_ADMIN_ENABLED === 'true'
   const premiumUser = process.env.PROOO_ADMIN_USERNAME || ''
   const premiumPass = process.env.PROOO_ADMIN_PASSWORD || ''
   const premiumSecret = process.env.PROOO_ADMIN_SESSION_SECRET || ''
@@ -72,7 +72,8 @@ export function zukoServe() {
     if (!premiumReady) return false
     const raw = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith(premiumCookie + '='))
     if (!raw) return false
-    const token = decodeURIComponent(raw.slice(premiumCookie.length + 1))
+    let token
+    try { token = decodeURIComponent(raw.slice(premiumCookie.length + 1)) } catch { return false }
     const [body, sig] = token.split('.')
     if (!body || !sig) return false
     const expected = crypto.createHmac('sha256', premiumSecret).update(body).digest('base64url')
