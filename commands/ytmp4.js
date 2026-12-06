@@ -87,6 +87,16 @@ async function getApiMedia(kind, pageUrl) {
   }
 }
 
+const MEDIA_HEADERS = {
+  // Google Video/CDN often rejects generic bot User-Agents or requests without a YouTube referrer.
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'Referer': 'https://www.youtube.com/',
+  'Origin': 'https://www.youtube.com',
+  'Accept': '*/*',
+  'Accept-Encoding': 'identity',
+  'Connection': 'keep-alive'
+}
+
 async function downloadMedia(url, target, kind) {
   let response
   try {
@@ -95,10 +105,8 @@ async function downloadMedia(url, target, kind) {
       timeout: 300000,
       maxContentLength: Infinity,
       maxBodyLength: Infinity,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 PrinceMiniBot/1.0',
-        Accept: '*/*'
-      }
+      maxRedirects: 8,
+      headers: { ...MEDIA_HEADERS, Range: 'bytes=0-' }
     })
   } catch (error) {
     const status = error.response?.status
@@ -108,19 +116,49 @@ async function downloadMedia(url, target, kind) {
   const type = String(response.headers['content-type'] || '').toLowerCase()
   if (type.includes('application/json') || type.includes('text/html')) {
     response.data.destroy()
-    throw new Error('Prexzy imerudisha ukurasa wa hitilafu badala ya ' + kind + '.')
+    throw new Error('CDN imerudisha ukurasa wa hitilafu badala ya ' + kind + '.')
   }
 
   const writer = fs.createWriteStream(target)
-  await new Promise((resolve, reject) => {
-    response.data.pipe(writer)
-    writer.on('finish', resolve)
-    writer.on('error', reject)
-    response.data.on('error', reject)
-  })
+  try {
+    await new Promise((resolve, reject) => {
+      response.data.pipe(writer)
+      writer.once('finish', resolve)
+      writer.once('error', reject)
+      response.data.once('error', reject)
+    })
+  } catch (error) {
+    response.data.destroy()
+    writer.destroy()
+    try { fs.rmSync(target, { force: true }) } catch {}
+    throw error
+  }
   if (!fs.existsSync(target) || fs.statSync(target).size < 1000) {
+    try { fs.rmSync(target, { force: true }) } catch {}
     throw new Error('Faili la ' + kind + ' ni tupu au limeharibika.')
   }
+}
+
+/**
+ * Link za GoogleVideo huwa signed na zinaweza kukataa request au ku-expire.
+ * Ikirudisha 401/403, omba link mpya kutoka API kisha jaribu tena.
+ */
+async function downloadFreshMedia(kind, pageUrl, target) {
+  let lastError
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const media = await getApiMedia(kind, pageUrl)
+    try {
+      await downloadMedia(media.url, target, kind)
+      return media
+    } catch (error) {
+      lastError = error
+      try { fs.rmSync(target, { force: true }) } catch {}
+      const retryable = /HTTP (401|403|408|429|5\\d\\d)/.test(String(error.message))
+      if (!retryable || attempt === 3) break
+      await new Promise(resolve => setTimeout(resolve, attempt * 1200))
+    }
+  }
+  throw lastError || new Error('Imeshindikana kupakua ' + kind + '.')
 }
 
 async function muxVideo(videoPath, audioPath, outputPath) {
@@ -172,17 +210,14 @@ export default {
       const item = await resolveInput(query)
       await zuko.reply('⏳ *Natafuta na kupakua video pamoja na sauti kupitia Prexzy API…*\n📌 ' + (item.title || query))
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prince-yt-'))
-      const [video, audio] = await Promise.all([
-        getApiMedia('video', item.url),
-        getApiMedia('audio', item.url)
-      ])
       const videoPath = path.join(dir, 'video.mp4')
       const audioPath = path.join(dir, 'audio-source')
       const outputPath = path.join(dir, 'merged.mp4')
 
-      await Promise.all([
-        downloadMedia(video.url, videoPath, 'video'),
-        downloadMedia(audio.url, audioPath, 'sauti')
+      // Kila 403 hupata link mpya; hatujaribu tena URL ileile iliyokataliwa.
+      const [video, audio] = await Promise.all([
+        downloadFreshMedia('video', item.url, videoPath),
+        downloadFreshMedia('audio', item.url, audioPath)
       ])
       await muxVideo(videoPath, audioPath, outputPath)
 
