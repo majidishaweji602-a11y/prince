@@ -42,7 +42,7 @@ export default {
       const title = result.title || item.title || 'YouTube video'
       await zuko.sock.sendMessage(zuko.jid, {
         video: result.buf,
-        mimetype: 'video/mp4',
+        mimetype: result.mimetype || 'video/mp4',
         fileName: safeName(title) + '.mp4',
         caption: '🎬 *' + title + '*\n🔗 ' + item.url + '\n🏷️ yt-dlp (direct)'
       }, { quoted: zuko.msg })
