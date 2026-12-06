@@ -253,6 +253,16 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 /* ───────────── SETTINGS ───────────── */
 const SERVERS = [
   { id: 's1', name: 'Server 1', url: 'https://pserver1-f0745103802a.herokuapp.com' },
+  { id: 's2', name: 'Server 2', url: 'https://pserver2-cbafd4933d14.herokuapp.com' },
+  { id: 's3', name: 'Server 3', url: 'https://psrrver3-118cf0a47160.herokuapp.com' },
+  { id: 's4', name: 'Server 4', url: 'https://pserver4-180f6772e03a.herokuapp.com' },
+  { id: 's5', name: 'Server 5', url: 'https://pserver5-cb65079ca276.herokuapp.com' },
+  { id: 's6', name: 'Server 6', url: 'https://pserver6-b11a33bbeb84.herokuapp.com' },
+  { id: 's7', name: 'Server 7', url: 'https://pserver7-5e02c94cb1c9.herokuapp.com' },
+  { id: 's8', name: 'Server 8', url: 'https://pserver8-ea1130cbd24e.herokuapp.com' },
+  { id: 's9', name: 'Server 9', url: 'https://pserver9-7fea5f60b1ac.herokuapp.com' },
+  { id: 's10', name: 'Server 10', url: 'https://pserver10-7c602c8f65b7.herokuapp.com' },
+  { id: 'prooo', name: 'PROOO', url: 'https://prooo-db9dd2c16d69.herokuapp.com', premium: true },
 ];
 const LINKS = {
   host:    '',
@@ -349,14 +359,14 @@ theme = ['dark','light'].includes(ls.get('nexus_theme')) ? ls.get('nexus_theme')
 if (ACCENTS[ls.get('nexus_accent')]) accent = ls.get('nexus_accent');
 let auto = ls.get('nexus_auto') !== '0';
 selectedId = ls.get('nexus_server');
-if (!SERVERS.some((s) => s.id === selectedId)) selectedId = SERVERS[0].id;
+if (!SERVERS.some((s) => s.id === selectedId && !s.premium)) selectedId = SERVERS.find((s) => !s.premium).id;
 
 const t = (k, p = {}) => (T[lang][k] ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => p[x] ?? '');
 const stats = {}; SERVERS.forEach((s) => (stats[s.id] = { state: 'checking' }));
 const cur = () => SERVERS.find((s) => s.id === selectedId);
 const usable = (id) => ['online','busy'].includes(stats[id].state);
 const loadOf = (s) => (stats[s.id].capacity ? stats[s.id].total / stats[s.id].capacity : 1);
-const best = () => SERVERS.filter((s) => usable(s.id) && stats[s.id].capacity).sort((a, b) => loadOf(a) - loadOf(b))[0];
+const best = () => SERVERS.filter((s) => !s.premium && usable(s.id) && stats[s.id].capacity).sort((a, b) => loadOf(a) - loadOf(b))[0];
 const num = (n) => (n == null ? '--' : Number(n).toLocaleString(lang));
 const capacityHint = () => { const k = SERVERS.map((s) => stats[s.id].capacity).find(Boolean); return k || '--'; };
 const pctOf = (x) => (x.capacity ? Math.min(100, Math.round(x.total / x.capacity * 100)) : 0);
@@ -471,15 +481,15 @@ function renderServers(){
     const x = stats[sv.id], pct = pctOf(x);
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button'; b.className = 'opt'; b.setAttribute('role','option'); b.setAttribute('aria-selected', String(!auto && sv.id === selectedId));
-    b.disabled = x.state === 'full' || x.state === 'offline';
+    b.disabled = !sv.premium && (x.state === 'full' || x.state === 'offline');
     b.innerHTML = '<div class="pie ' + x.state + '" style="--p:' + pct + '"><b></b></div>' +
       '<div class="mid"><div class="r1"><span class="n"></span><em class="' + x.state + '">' + stLabel(x.state) + '</em></div><small class="l1"></small></div>';
     b.querySelector('.pie b').textContent = pct + '%';
-    b.querySelector('.n').textContent = sv.name;
+    b.querySelector('.n').textContent = sv.name + (sv.premium ? ' · PREMIUM' : '');
     b.querySelector('.l1').textContent = x.total != null
       ? x.total + ' / ' + x.capacity + ' ' + t('users') + ' · ' + x.online + ' ' + t('connected')
       : t('nodata');
-    b.addEventListener('click', () => { auto = false; ls.set('nexus_auto', '0'); selectedId = sv.id; ls.set('nexus_server', sv.id); closeList(); renderServers(); });
+    b.addEventListener('click', () => { if (sv.premium) { location.href = apiOf(sv) + '/premium-login'; return; } auto = false; ls.set('nexus_auto', '0'); selectedId = sv.id; ls.set('nexus_server', sv.id); closeList(); renderServers(); });
     li.appendChild(b); list.appendChild(li);
   }
 }
@@ -522,7 +532,7 @@ async function loadStats(skipHit){
     } catch (_) { stats[s.id] = { state: 'offline' }; }
   }));
   if (auto) { const bs = best(); if (bs) selectedId = bs.id; }
-  if (!usable(selectedId)) { const alt = SERVERS.find((s) => usable(s.id)); if (alt) selectedId = alt.id; }
+  if (!usable(selectedId)) { const alt = SERVERS.find((s) => !s.premium && usable(s.id)); if (alt) selectedId = alt.id; }
   applyStatic();
   if (!hitDone) { hitDone = true; countView(); }
 }
@@ -561,7 +571,7 @@ function done(label){ busy = false; $('go').disabled = false; $('go').textConten
 
 function candidates(){
   const first = cur();
-  const rest = SERVERS.filter((s) => s.id !== first.id && usable(s.id) && stats[s.id].state !== 'full').sort((a, b) => loadOf(a) - loadOf(b));
+  const rest = SERVERS.filter((s) => !s.premium && s.id !== first.id && usable(s.id) && stats[s.id].state !== 'full').sort((a, b) => loadOf(a) - loadOf(b));
   return [first, ...rest];
 }
 
@@ -661,7 +671,7 @@ $('cf').addEventListener('submit', async (e) => {
 
   // 1) the bot server sends it to the owner's WhatsApp; the visitor never leaves this page
   const first = best();
-  const order = [first, ...SERVERS.filter((s) => usable(s.id) && (!first || s.id !== first.id))].filter(Boolean);
+  const order = [first, ...SERVERS.filter((s) => !s.premium && usable(s.id) && (!first || s.id !== first.id))].filter(Boolean);
   let ok = false, status = 0;
   for (const sv of order) {
     try {
