@@ -262,7 +262,7 @@ const SERVERS = [
   { id: 's8', name: 'Server 8', url: 'https://pserver8-ea1130cbd24e.herokuapp.com' },
   { id: 's9', name: 'Server 9', url: 'https://pserver9-7fea5f60b1ac.herokuapp.com' },
   { id: 's10', name: 'Server 10', url: 'https://pserver10-7c602c8f65b7.herokuapp.com' },
-  { id: 'prooo', name: 'PROOO', url: 'https://prooo-db9dd2c16d69.herokuapp.com', premium: true },
+  { id: 'prooo', name: 'ADMIN USER', url: 'https://prooo-db9dd2c16d69.herokuapp.com', premium: true },
 ];
 const LINKS = {
   host:    '',
@@ -485,7 +485,7 @@ function renderServers(){
     b.innerHTML = '<div class="pie ' + x.state + '" style="--p:' + pct + '"><b></b></div>' +
       '<div class="mid"><div class="r1"><span class="n"></span><em class="' + x.state + '">' + stLabel(x.state) + '</em></div><small class="l1"></small></div>';
     b.querySelector('.pie b').textContent = pct + '%';
-    b.querySelector('.n').textContent = sv.name + (sv.premium ? ' · PREMIUM' : '');
+    b.querySelector('.n').textContent = sv.name + (sv.premium ? ' 👑' : '');
     b.querySelector('.l1').textContent = x.total != null
       ? x.total + ' / ' + x.capacity + ' ' + t('users') + ' · ' + x.online + ' ' + t('connected')
       : t('nodata');
