@@ -50,7 +50,7 @@ export function zukoServe() {
   app.use(express.json({ limit: '8kb' }))
 
   // PROOO premium admin gate. Enabled only when all three server-side secrets are set.
-  const premiumEnabled = process.env.PREMIUM_ADMIN_ENABLED === 'true'
+  const premiumEnabled = process.env.HEROKU_APP_NAME === 'prooo-db9dd2c16d69' || process.env.PREMIUM_ADMIN_ENABLED === 'true'
   const premiumUser = process.env.PROOO_ADMIN_USERNAME || ''
   const premiumPass = process.env.PROOO_ADMIN_PASSWORD || ''
   const premiumSecret = process.env.PROOO_ADMIN_SESSION_SECRET || ''
@@ -82,7 +82,12 @@ export function zukoServe() {
     } catch { return false }
   }
   const premiumGuard = (req, res, next) => {
-    if (!premiumEnabled || hasPremiumSession(req)) return next()
+    if (!premiumEnabled) return next()
+    if (!premiumReady) {
+      if (req.path.startsWith('/api/')) return res.status(503).json({ error: 'Premium admin login is not configured.' })
+      return res.status(503).send('PROOO admin login is not configured. Set the required Heroku Config Vars.')
+    }
+    if (hasPremiumSession(req)) return next()
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Admin login required.' })
     return res.redirect('/premium-login')
   }
