@@ -15,7 +15,7 @@ const API = 'https://prexzyapis.com/download'
 function safeName(value) {
   return String(value || 'youtube-video')
     .replace(/[\\/:*?"<>|]+/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 70) || 'youtube-video'
 }
@@ -104,7 +104,7 @@ export default {
     let dir
     try {
       if (!isYoutubeUrl(query)) throw new Error('Tuma link halali ya YouTube (youtu.be au youtube.com).')
-      await zuko.reply('⏳ *Napata video na sauti kupitia Prexzy API…*\\n⚠️ Kikomo cha faili la mwisho: 64 MB.')
+      await zuko.reply('⏳ *Napata video na sauti kupitia Prexzy API…*\n⚠️ Kikomo cha faili la mwisho: 64 MB.')
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prince-yt-'))
       const [video, audio] = await Promise.all([
         getApiMedia('video', query),
@@ -123,12 +123,12 @@ export default {
         video: buffer,
         mimetype: 'video/mp4',
         fileName: safeName(title) + '.mp4',
-        caption: '🎬 *' + title + '*\\n🔊 Sauti imeunganishwa\\n🔗 ' + query + '\\n🏷️ Prexzy API'
+        caption: '🎬 *' + title + '*\n🔊 Sauti imeunganishwa\n🔗 ' + query + '\n🏷️ Prexzy API'
       }, { quoted: zuko.msg })
       await zuko.react('✅').catch(() => {})
     } catch (error) {
       console.error('[ytmp4 prexzy]', error)
-      await zuko.reply('❌ *YouTube video download imeshindwa*\\n' + String(error?.message || error).slice(0, 450))
+      await zuko.reply('❌ *YouTube video download imeshindwa*\n' + String(error?.message || error).slice(0, 450))
       await zuko.react('❌').catch(() => {})
     } finally {
       if (dir) {
