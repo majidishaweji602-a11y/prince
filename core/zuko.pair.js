@@ -49,6 +49,45 @@ export function zukoServe() {
   zukoWebhookRoute(app)            // GitHub push → auto-deploy (needs the raw body, so before express.json)
   app.use(express.json({ limit: '8kb' }))
 
+  // PROOO premium admin gate. Enabled only when all three server-side secrets are set.
+  const premiumEnabled = process.env.PREMIUM_ADMIN_ENABLED === 'true'
+  const premiumUser = process.env.PROOO_ADMIN_USERNAME || ''
+  const premiumPass = process.env.PROOO_ADMIN_PASSWORD || ''
+  const premiumSecret = process.env.PROOO_ADMIN_SESSION_SECRET || ''
+  const premiumReady = premiumEnabled && premiumUser.length > 0 && premiumPass.length >= 12 && premiumSecret.length >= 32
+  const premiumAttempts = new Map()
+  const premiumCookie = 'prooo_admin'
+  const premiumTtl = 8 * 60 * 60 * 1000
+  const safeEqual = (a, b) => {
+    const x = Buffer.from(String(a)), y = Buffer.from(String(b))
+    return x.length === y.length && crypto.timingSafeEqual(x, y)
+  }
+  const signPremium = (payload) => {
+    const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
+    const sig = crypto.createHmac('sha256', premiumSecret).update(body).digest('base64url')
+    return body + '.' + sig
+  }
+  const hasPremiumSession = (req) => {
+    if (!premiumReady) return false
+    const raw = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith(premiumCookie + '='))
+    if (!raw) return false
+    const token = decodeURIComponent(raw.slice(premiumCookie.length + 1))
+    const [body, sig] = token.split('.')
+    if (!body || !sig) return false
+    const expected = crypto.createHmac('sha256', premiumSecret).update(body).digest('base64url')
+    if (!safeEqual(sig, expected)) return false
+    try {
+      const data = JSON.parse(Buffer.from(body, 'base64url').toString())
+      return data.exp > Date.now() && data.sub === premiumUser
+    } catch { return false }
+  }
+  const premiumGuard = (req, res, next) => {
+    if (!premiumEnabled || hasPremiumSession(req)) return next()
+    if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Admin login required.' })
+    return res.redirect('/premium-login')
+  }
+
+
   // CORS: lets webpair.html on one server talk to the other servers' /api
   app.use('/api', (req, res, next) => {
     res.set({
@@ -87,11 +126,40 @@ export function zukoServe() {
     res.status(403).json({ error: 'Please complete the human check first.', captcha: true })
   }
 
-  app.get('/', (_, res) => res.redirect('/webpair'))
-  app.get('/webpair', (_, res) => { countView(); res.sendFile(path.join(zukoCfg.publicDir, 'webpair.html')) })
+  app.get('/', (_, res) => res.redirect(premiumEnabled ? '/premium-login' : '/webpair'))
+  app.get('/premium-login', (req, res) => {
+    if (!premiumEnabled) return res.redirect('/webpair')
+    if (!premiumReady) return res.status(503).send('Premium admin login is not configured. Set the required PROOO config vars.')
+    if (hasPremiumSession(req)) return res.redirect('/webpair')
+    res.set('Cache-Control', 'no-store')
+    res.sendFile(path.join(zukoCfg.publicDir, 'premium-login.html'))
+  })
+  app.post('/api/premium/login', (req, res) => {
+    if (!premiumEnabled) return res.status(404).json({ error: 'Not found.' })
+    if (!premiumReady) return res.status(503).json({ error: 'Admin login is not configured.' })
+    const ip = clientIp(req), now = Date.now(), entry = premiumAttempts.get(ip) || { count: 0, at: now }
+    if (now - entry.at > 15 * 60 * 1000) { entry.count = 0; entry.at = now }
+    if (entry.count >= 8) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' })
+    entry.count++; premiumAttempts.set(ip, entry)
+    const origin = req.get('origin')
+    if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Invalid request origin.' })
+    const username = String(req.body?.username || '').slice(0, 100)
+    const password = String(req.body?.password || '').slice(0, 200)
+    if (!safeEqual(username, premiumUser) || !safeEqual(password, premiumPass)) return res.status(401).json({ error: 'Username or password is incorrect.' })
+    premiumAttempts.delete(ip)
+    const token = signPremium({ sub: premiumUser, exp: now + premiumTtl })
+    res.set('Cache-Control', 'no-store')
+    res.cookie(premiumCookie, token, { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: premiumTtl })
+    res.json({ ok: true, redirect: '/webpair' })
+  })
+  app.post('/api/premium/logout', (req, res) => {
+    res.clearCookie(premiumCookie, { httpOnly: true, secure: true, sameSite: 'strict', path: '/' })
+    res.json({ ok: true })
+  })
+  app.get('/webpair', premiumGuard, (req, res) => { countView(); res.sendFile(path.join(zukoCfg.publicDir, 'webpair.html')) })
   app.get('/assets/logo.jpg', (_, res) => res.sendFile(zukoCfg.logo))
   app.get('/assets/logo-small.jpg', (_, res) => { res.set('Cache-Control', 'public, max-age=604800'); res.sendFile(path.join(path.dirname(zukoCfg.logo), 'logo-small.jpg')) })
-  app.get('/health', (_, res) => res.json({
+  app.get('/health', premiumGuard, (_, res) => res.json({
     status: 'ok',
     bot: zukoCfg.botName,
     uptime: Math.floor(process.uptime()) + 's',
@@ -99,7 +167,7 @@ export function zukoServe() {
   }))
 
   // Support form: the message is sent by the bot straight to the owner's WhatsApp
-  app.post('/api/contact', needHuman, async (req, res) => {
+  app.post('/api/contact', premiumGuard, needHuman, async (req, res) => {
     const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n)
     const message = clean(req.body?.message, 500)
     const name = clean(req.body?.name, 40)
@@ -138,7 +206,7 @@ export function zukoServe() {
     }
   })
 
-  app.post('/api/webpair/start', needHuman, async (req, res) => {
+  app.post('/api/webpair/start', premiumGuard, needHuman, async (req, res) => {
     const number = String(req.body?.number || '').replace(/\D/g, '')
     if (!VALID.test(number)) return res.status(400).json({ error: 'Enter a valid phone number with country code.' })
     if (number.startsWith('0')) return res.status(400).json({ error: 'Remove the leading 0 and start with your country code (example: 255712345678).' })
@@ -205,7 +273,7 @@ export function zukoServe() {
     }
   })
 
-  app.get('/api/webpair/status', async (req, res) => {
+  app.get('/api/webpair/status', premiumGuard, async (req, res) => {
     const number = String(req.query.number || '').replace(/\D/g, '')
     if (!VALID.test(number)) return res.status(400).json({ error: 'Invalid phone number.' })
 
@@ -243,7 +311,7 @@ export function zukoServe() {
 
 
   // TEMPORARY diagnostics (numbers are masked). Open /api/debug in the browser. Remove when done.
-  app.get('/api/debug', async (_, res) => {
+  app.get('/api/debug', premiumGuard, async (_, res) => {
     const mask = (n) => String(n).replace(/\d(?=\d{3})/g, '*')
     const dbUrl = process.env.DATABASE_URL || ''
     res.set('Cache-Control', 'no-store')
