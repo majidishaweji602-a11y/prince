@@ -482,13 +482,15 @@ function renderServers(){
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button'; b.className = 'opt'; b.setAttribute('role','option'); b.setAttribute('aria-selected', String(!auto && sv.id === selectedId));
     b.disabled = !sv.premium && (x.state === 'full' || x.state === 'offline');
-    b.innerHTML = '<div class="pie ' + x.state + '" style="--p:' + pct + '"><b></b></div>' +
-      '<div class="mid"><div class="r1"><span class="n"></span><em class="' + x.state + '">' + stLabel(x.state) + '</em></div><small class="l1"></small></div>';
-    b.querySelector('.pie b').textContent = pct + '%';
+    const displayState = sv.premium ? 'online' : x.state;
+    b.innerHTML = '<div class="pie ' + displayState + '" style="--p:' + pct + '"><b></b></div>' +
+      '<div class="mid"><div class="r1"><span class="n"></span><em class="' + displayState + '">' + stLabel(displayState) + '</em></div><small class="l1"></small></div>';
+    b.querySelector('.pie').style.display = sv.premium ? 'none' : '';
+    b.querySelector('.pie b').textContent = sv.premium ? '' : pct + '%';
     b.querySelector('.n').textContent = sv.name + (sv.premium ? ' 👑' : '');
-    b.querySelector('.l1').textContent = x.total != null
+    b.querySelector('.l1').textContent = sv.premium ? 'Online' : (x.total != null
       ? x.total + ' / ' + x.capacity + ' ' + t('users') + ' · ' + x.online + ' ' + t('connected')
-      : t('nodata');
+      : t('nodata'));
     b.addEventListener('click', () => { if (sv.premium) { location.href = apiOf(sv) + '/premium-login'; return; } auto = false; ls.set('nexus_auto', '0'); selectedId = sv.id; ls.set('nexus_server', sv.id); closeList(); renderServers(); });
     li.appendChild(b); list.appendChild(li);
   }
