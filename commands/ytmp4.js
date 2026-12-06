@@ -214,11 +214,11 @@ export default {
       const audioPath = path.join(dir, 'audio-source')
       const outputPath = path.join(dir, 'merged.mp4')
 
-      // Kila 403 hupata link mpya; hatujaribu tena URL ileile iliyokataliwa.
-      const [video, audio] = await Promise.all([
-        downloadFreshMedia('video', item.url, videoPath),
-        downloadFreshMedia('audio', item.url, audioPath)
-      ])
+      // Pakua video kwanza; audio inaanza tu baada ya video kukamilika.
+      // Hii huepusha kuomba streams mbili kwa wakati mmoja kutoka Prexzy/CDN.
+      const video = await downloadFreshMedia('video', item.url, videoPath)
+      await zuko.reply('✅ Video imepakuliwa. ⏳ Sasa napakua sauti…')
+      const audio = await downloadFreshMedia('audio', item.url, audioPath)
       await muxVideo(videoPath, audioPath, outputPath)
 
       const title = video.title || audio.title || item.title || 'YouTube video'
