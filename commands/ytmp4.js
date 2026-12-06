@@ -153,7 +153,7 @@ async function downloadFreshMedia(kind, pageUrl, target) {
     } catch (error) {
       lastError = error
       try { fs.rmSync(target, { force: true }) } catch {}
-      const retryable = /HTTP (401|403|408|429|5\\d\\d)/.test(String(error.message))
+      const retryable = /HTTP (401|403|408|429|5\d\d)/.test(String(error.message))
       if (!retryable || attempt === 3) break
       await new Promise(resolve => setTimeout(resolve, attempt * 1200))
     }
