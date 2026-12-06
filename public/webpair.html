@@ -251,7 +251,8 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 
 <script>
 /* ───────────── SETTINGS ───────────── */
-const SERVERS = [
+const IS_PREMIUM_PANEL = location.hostname === 'prooo-db9dd2c16d69.herokuapp.com';
+const ALL_SERVERS = [
   { id: 's1', name: 'Server 1', url: 'https://pserver1-f0745103802a.herokuapp.com' },
   { id: 's2', name: 'Server 2', url: 'https://pserver2-cbafd4933d14.herokuapp.com' },
   { id: 's3', name: 'Server 3', url: 'https://psrrver3-118cf0a47160.herokuapp.com' },
@@ -264,6 +265,10 @@ const SERVERS = [
   { id: 's10', name: 'Server 10', url: 'https://pserver10-7c602c8f65b7.herokuapp.com' },
   { id: 'prooo', name: 'ADMIN USER 👑', url: 'https://prooo-db9dd2c16d69.herokuapp.com', premium: true },
 ];
+// The dedicated PROOO admin panel must pair only on this app, never fail over to public servers.
+const SERVERS = IS_PREMIUM_PANEL
+  ? [{ id: 'prooo', name: 'ADMIN USER 👑', url: location.origin, premium: false }]
+  : ALL_SERVERS;
 const LINKS = {
   host:    '',
   support: 'https://t.me/abdulimajid',     // Support -> Telegram
