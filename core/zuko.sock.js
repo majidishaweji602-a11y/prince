@@ -40,12 +40,19 @@ function zukoRemember(msg) {
   if (msgCache.size > MSG_CACHE_MAX) msgCache.delete(msgCache.keys().next().value)
 }
 
-// Minimal cache with the get/set/del/flushAll shape Baileys expects for retry counters.
+// Minimal bounded FIFO cache with the get/set/del/flushAll shape Baileys expects.
+// A separate cache exists per socket, so keep this small to avoid multiplying
+// thousands of retry entries by the number of linked accounts.
+const RETRY_CACHE_MAX = 500
 function zukoRetryCache() {
   const m = new Map()
   return {
     get: (k) => m.get(k),
-    set: (k, v) => { if (m.size > 5000) m.clear(); m.set(k, v) },
+    set: (k, v) => {
+      if (m.has(k)) m.delete(k)
+      while (m.size >= RETRY_CACHE_MAX) m.delete(m.keys().next().value)
+      m.set(k, v)
+    },
     del: (k) => { m.delete(k) },
     flushAll: () => m.clear()
   }
