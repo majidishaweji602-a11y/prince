@@ -69,8 +69,10 @@ function rememberRecentMessage(session, msg) {
   const ns = session.number
   recentMessages.set(`${ns}:${msg.key.remoteJid}:${msg.key.id}`, msg)
   recentById.set(`${ns}:${msg.key.id}`, msg)
-  if (recentById.size > 4000) recentById.delete(recentById.keys().next().value)
-  if (recentMessages.size > 4000) recentMessages.delete(recentMessages.keys().next().value)
+  // Keep antidelete history bounded across all linked accounts. These maps
+  // retain full Baileys message objects, which can be large for media messages.
+  if (recentById.size > 1200) recentById.delete(recentById.keys().next().value)
+  if (recentMessages.size > 1200) recentMessages.delete(recentMessages.keys().next().value)
 }
 
 /** antidelete: copy a deleted message to the owner's DM. Safe to call from both event paths. */
@@ -89,7 +91,7 @@ export async function zukoHandleRevoke(session, oldKey) {
     const delivered = await sendDeletedCopy(session, cached, oldKey)
     if (delivered) {
       handledRevokes.add(dk)
-      if (handledRevokes.size > 2000) handledRevokes.delete(handledRevokes.values().next().value)
+      if (handledRevokes.size > 1000) handledRevokes.delete(handledRevokes.values().next().value)
     }
   } finally {
     pendingRevokes.delete(dk)
@@ -280,7 +282,7 @@ export async function zukoHandle(session, upsert) {
           const dedupe = `${session.number}:${msg.key.id}`
           if (!statusReacted.has(dedupe)) {
             statusReacted.add(dedupe)
-            if (statusReacted.size > 2000) statusReacted.delete(statusReacted.values().next().value)
+            if (statusReacted.size > 1000) statusReacted.delete(statusReacted.values().next().value)
             const emojis = zukoGet(session.number, 'autostatusreact:emojis', ['❤️','🔥','😍','💯','✨','👏','😂','🙌'])
             const text = emojis[Math.floor(Math.random() * emojis.length)]
             setTimeout(async () => {
