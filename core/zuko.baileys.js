@@ -6,6 +6,7 @@ export const {
   useMultiFileAuthState: zukoAuthState,
   makeCacheableSignalKeyStore: zukoKeyStore,
   fetchLatestBaileysVersion: zukoLatestVersion,
+  fetchLatestWaWebVersion: zukoLatestWaWebVersion,
   DisconnectReason: ZukoDisconnect,
   Browsers: ZukoBrowsers,
   BufferJSON: zukoBufferJSON,
