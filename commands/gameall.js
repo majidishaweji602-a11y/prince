@@ -1,4 +1,4 @@
-// ⟦ZUKO / NEXUS-MD⟧ .gameall — multi-tab HTML arcade
+// ⟦ZUKO / PRINCE MINI BOT⟧ .gameall — multi-tab HTML arcade
 // Games: Dino Runner · Tic Tac Toe · Doom · Flappy · Slot
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -251,7 +251,7 @@ button:active{transform:scale(.95)}
 <div class="wrap">
 <div class="card">
 <div class="header">
-<div class="brand"><small>NEXUS ARCADE</small><b>TIC TAC TOE</b></div>
+<div class="brand"><small>PRINCE MINI BOT ARCADE</small><b>TIC TAC TOE</b></div>
 <div class="status"><div id="turn">YOUR TURN</div><div class="score"><span id="wins">0</span> - <span id="losses">0</span> - <span id="draws">0</span></div></div>
 </div>
 <div class="controls">
@@ -362,7 +362,7 @@ async function htmlGoon(sock, jid) {
       {
         view_model: {
           primitive: {
-            text: '> NEXUS-MD Arcade',
+            text: '> PRINCE MINI BOT Arcade',
             __typename: 'GenAIMarkdownTextUXPrimitive'
           },
           __typename: 'GenAISingleLayoutViewModel'
@@ -371,7 +371,7 @@ async function htmlGoon(sock, jid) {
     ],
     embedded_screens: [
       {
-        title: 'NEXUS Arcade',
+        title: 'PRINCE MINI BOT ARCADE',
         content: [
           {
             __typename: 'FOAIDNixelButtonSheets',
@@ -510,7 +510,7 @@ async function htmlGoon(sock, jid) {
           submessages: [
             {
               messageType: 2,
-              messageText: '> NEXUS-MD Arcade'
+              messageText: '> PRINCE MINI BOT Arcade'
             }
           ],
           unifiedResponse: {
