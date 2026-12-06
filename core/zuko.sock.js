@@ -3,7 +3,7 @@ import { zukoStartAlwaysOnline, zukoStopAlwaysOnline } from '../lib/zuko.presenc
 import { zukoCard } from '../lib/zuko.frame.js'
 import pino from 'pino'
 import {
-  zukoMakeSock, zukoKeyStore, zukoLatestVersion, ZukoDisconnect
+  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWebVersion, ZukoDisconnect
 } from './zuko.baileys.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAuth, zukoIsRegistered, zukoIsLinked, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
@@ -178,9 +178,38 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
 
   const { state, saveCreds } = await zukoAuth(number)
 
+  // Resolve a current WhatsApp Web version first. Baileys may return a bundled
+  // fallback with isLatest:false when its version endpoint is unavailable; never
+  // pass that stale fallback explicitly because WhatsApp can reject it with 405.
   let version
-  try { ({ version } = await zukoLatestVersion()) } catch { /* use the fork's default */ }
-  dbg(`${mask(number)} WA version ${version ? version.join('.') : 'fork default'}`)
+  let versionSource = 'fork default'
+  const validVersion = (value) => Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((part) => Number.isInteger(part) && part > 0)
+
+  try {
+    const latest = await zukoLatestWaWebVersion()
+    if (latest?.isLatest === true && validVersion(latest.version)) {
+      version = latest.version
+      versionSource = 'WhatsApp Web'
+    }
+  } catch (e) {
+    zukoLog.warn(`WhatsApp Web version lookup failed: ${e?.message || e}`)
+  }
+
+  if (!version) {
+    try {
+      const latest = await zukoLatestVersion()
+      if (latest?.isLatest === true && validVersion(latest.version)) {
+        version = latest.version
+        versionSource = 'Baileys'
+      }
+    } catch (e) {
+      zukoLog.warn(`Baileys version lookup failed: ${e?.message || e}`)
+    }
+  }
+
+  dbg(`${mask(number)} WA version ${version ? version.join('.') + ' (' + versionSource + ')' : 'fork default (no verified latest version)'}`)
 
   const session = live || { number, startedAt: Date.now(), retries: 0 }
   session.closed = false
