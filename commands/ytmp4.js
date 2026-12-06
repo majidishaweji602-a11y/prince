@@ -145,8 +145,8 @@ async function muxVideo(videoPath, audioPath, outputPath) {
 async function resolveInput(query) {
   if (isYoutubeUrl(query)) {
     let parsed
-    try { parsed = new URL(/^https?:\\/\\//i.test(query) ? query : 'https://' + query) } catch {}
-    const host = parsed?.hostname?.toLowerCase().replace(/^www\\./, '')
+    try { parsed = new URL(query.startsWith('http://') || query.startsWith('https://') ? query : 'https://' + query) } catch {}
+    const host = parsed?.hostname?.toLowerCase().replace(/^www\./, '')
     const validHost = ['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'].includes(host)
     if (!validHost) throw new Error('Tuma link halali ya YouTube au jina la video.')
     return { url: parsed.href, title: '' }
@@ -170,7 +170,7 @@ export default {
     let dir
     try {
       const item = await resolveInput(query)
-      await zuko.reply('⏳ *Natafuta na kupakua video pamoja na sauti kupitia Prexzy API…*\\n📌 ' + (item.title || query))
+      await zuko.reply('⏳ *Natafuta na kupakua video pamoja na sauti kupitia Prexzy API…*\n📌 ' + (item.title || query))
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prince-yt-'))
       const [video, audio] = await Promise.all([
         getApiMedia('video', item.url),
@@ -191,12 +191,12 @@ export default {
         video: { url: outputPath },
         mimetype: 'video/mp4',
         fileName: safeName(title) + '.mp4',
-        caption: '🎬 *' + title + '*\\n🔊 Sauti imeunganishwa\\n🔗 ' + item.url + '\\n🏷️ Prexzy API'
+        caption: '🎬 *' + title + '*\n🔊 Sauti imeunganishwa\n🔗 ' + item.url + '\n🏷️ Prexzy API'
       }, { quoted: zuko.msg })
       await zuko.react('✅').catch(() => {})
     } catch (error) {
       console.error('[ytmp4 prexzy]', error)
-      await zuko.reply('❌ *YouTube video download imeshindwa*\\n' + String(error?.message || error).slice(0, 900))
+      await zuko.reply('❌ *YouTube video download imeshindwa*\n' + String(error?.message || error).slice(0, 900))
       await zuko.react('❌').catch(() => {})
     } finally {
       if (dir) {
