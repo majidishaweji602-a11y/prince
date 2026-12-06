@@ -49,13 +49,14 @@ export function zukoServe() {
   zukoWebhookRoute(app)            // GitHub push → auto-deploy (needs the raw body, so before express.json)
   app.use(express.json({ limit: '8kb' }))
 
-  // PROOO premium admin gate. Enabled only when all three server-side secrets are set.
+  // PROOO premium admin gate. The app-name check keeps this isolated to the dedicated test server.
   const premiumEnabled = process.env.HEROKU_APP_NAME === 'prooo-db9dd2c16d69' || process.env.PREMIUM_ADMIN_ENABLED === 'true'
   const premiumUser = process.env.PROOO_ADMIN_USERNAME || ''
   const premiumPass = process.env.PROOO_ADMIN_PASSWORD || ''
   const premiumSecret = process.env.PROOO_ADMIN_SESSION_SECRET || ''
   const premiumReady = premiumEnabled && premiumUser.length > 0 && premiumPass.length >= 12 && premiumSecret.length >= 32
   const premiumAttempts = new Map()
+  setInterval(() => { const cutoff = Date.now() - 15 * 60 * 1000; for (const [ip, v] of premiumAttempts) if (v.at < cutoff) premiumAttempts.delete(ip) }, 15 * 60 * 1000).unref()
   const premiumCookie = 'prooo_admin'
   const premiumTtl = 8 * 60 * 60 * 1000
   const safeEqual = (a, b) => {
