@@ -14,7 +14,7 @@ const API = 'https://prexzyapis.com/download'
 function safeName(value) {
   return String(value || 'youtube-video')
     .replace(/[\\/:*?"<>|]+/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 90) || 'youtube-video'
 }
