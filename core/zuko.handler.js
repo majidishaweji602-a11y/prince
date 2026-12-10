@@ -15,6 +15,7 @@ import { antibugScan } from '../commands/antibug.js'
 import { zukoChatbot } from '../lib/zuko.chatbot.js'
 import fs from 'node:fs'
 import path from 'node:path'
+import { findCachedViewOnce, isViewOnce, unwrapViewOnce } from '../lib/viewOnce.js'
 
 // peel ephemeral / view-once / edited wrappers
 function unwrap(m) {
@@ -148,12 +149,14 @@ async function downloadMessageBuffer(sock, original, media, type) {
   try {
     const { downloadMediaMessage } = await import('@rennzsync/baileys')
     if (typeof downloadMediaMessage === 'function' && original?.message) {
-      return await downloadMediaMessage(
+      const downloaded = await downloadMediaMessage(
         original,
         'buffer',
         {},
         { reuploadRequest: (message) => sock.updateMediaMessage(message) }
       )
+      if (downloaded?.length) return Buffer.from(downloaded)
+      throw new Error('Baileys returned an empty View Once media buffer')
     }
   } catch (e) {
     zukoLog.warn(`view-once modern media download failed; trying legacy downloader: ${e?.message || e}`)
@@ -162,17 +165,9 @@ async function downloadMessageBuffer(sock, original, media, type) {
   const stream = await downloadContentFromMessage(media, type)
   const chunks = []
   for await (const chunk of stream) chunks.push(chunk)
-  return Buffer.concat(chunks)
-}
-const unwrapViewOnce = (m) => {
-  let cur = m
-  for (let i = 0; i < 5 && cur; i++) {
-    const inner = cur.viewOnceMessage?.message || cur.viewOnceMessageV2?.message ||
-      cur.viewOnceMessageV2Extension?.message || cur.ephemeralMessage?.message
-    if (!inner) break
-    cur = inner
-  }
-  return cur
+  const buffer = Buffer.concat(chunks)
+  if (!buffer.length) throw new Error('View Once media download returned an empty buffer')
+  return buffer
 }
 
 async function sendOwnerCopy(session, original, title, body) {
@@ -193,18 +188,6 @@ async function sendOwnerCopy(session, original, title, body) {
       await sock.sendMessage(ownerJid, payload)
     }
   } catch (e) { zukoLog.warn(`owner archive failed: ${e.message}`) }
-}
-
-// true if the message is a view-once photo/video/voice note
-function isViewOnce(m) {
-  let cur = m
-  for (let i = 0; i < 5 && cur; i++) {
-    if (cur.viewOnceMessage || cur.viewOnceMessageV2 || cur.viewOnceMessageV2Extension) return true
-    const t = mediaType(cur)
-    if (t && cur[t]?.viewOnce) return true
-    cur = cur.ephemeralMessage?.message
-  }
-  return false
 }
 
 // Send ONLY the media to the owner's DM — no header text, no extra caption. Returns true on success.
@@ -345,9 +328,11 @@ export async function zukoHandle(session, upsert) {
       // Secret view-once save: react 🌚 to a view-once message to send its media to this account owner's DM.
       const reaction = msg.message.reactionMessage
       if (reaction?.text === '🌚' && reaction?.key?.id && zukoGet(session.number, 'viewonce', true)) {
-        const targetKey = `${session.number}:${reaction.key.remoteJid || jid}:${reaction.key.id}`
-        const target = recentMessages.get(targetKey)
-        if (target) await sendOwnerCopy(session, target, '🌚 Secret view-once', `Chat: ${reaction.key.remoteJid || jid}`)
+        const target = findCachedViewOnce(
+          recentMessages, recentById, session.number,
+          reaction.key.remoteJid || jid, reaction.key.id
+        )
+        if (target) await sendOwnerCopy(session, target, '🌚 Secret view-once', `Chat: ${target.key?.remoteJid || reaction.key.remoteJid || jid}`)
         continue
       }
 
@@ -461,8 +446,11 @@ export async function zukoHandle(session, upsert) {
         const fromOwner = !!msg.key.fromMe || zukoNumber(msg.key.participant || jid) === session.number
         const ctx = Object.values(content || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
         if (fromOwner && ctx?.stanzaId) {
-          const cached = recentMessages.get(`${session.number}:${jid}:${ctx.stanzaId}`)
-          const target = cached || (ctx.quotedMessage ? { key: { remoteJid: jid, id: ctx.stanzaId, participant: ctx.participant }, message: ctx.quotedMessage } : null)
+          const cached = findCachedViewOnce(recentMessages, recentById, session.number, jid, ctx.stanzaId)
+          const quoted = ctx.quotedMessage && isViewOnce(ctx.quotedMessage)
+            ? { key: { remoteJid: jid, id: ctx.stanzaId, participant: ctx.participant }, message: ctx.quotedMessage }
+            : null
+          const target = cached || quoted
           if (target && isViewOnce(target.message) && await sendOwnerMedia(session, target)) {
             try { await sock.sendMessage(jid, { delete: msg.key }) } catch {}
             continue
