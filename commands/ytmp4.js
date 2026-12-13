@@ -8,7 +8,8 @@ import { Transform } from 'node:stream'
 import { isYoutubeUrl, ytSearch } from '../lib/ytMedia.js'
 
 const TKM_API = 'https://apissupreme.vercel.app/media/ytmp4'
-const MAX_VIDEO_BYTES = 64 * 1024 * 1024
+const MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024
+const VIDEO_MESSAGE_LIMIT = 64 * 1024 * 1024
 
 function safeName(value) {
   return String(value || 'youtube-video')
@@ -87,7 +88,7 @@ async function downloadToFile(url, filePath) {
   const limiter = new Transform({
     transform(chunk, encoding, callback) {
       bytes += chunk.length
-      if (bytes > MAX_VIDEO_BYTES) return callback(new Error('Video imezidi 64 MB.'))
+      if (bytes > MAX_DOWNLOAD_BYTES) return callback(new Error('Video imezidi 64 MB.'))
       callback(null, chunk)
     }
   })
@@ -129,7 +130,7 @@ export default {
       const title = apiVideo.title || item.title || 'YouTube video'
       const caption = '🎬 *' + title + '*\n🔊 Video pamoja na sauti\n🏷️ TKM API\n_𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸_'
       const size = fs.statSync(filePath).size
-      const payload = size <= MAX_VIDEO_BYTES
+      const payload = size <= VIDEO_MESSAGE_LIMIT
         ? { video: { url: filePath }, mimetype: 'video/mp4', fileName: safeName(title) + '.mp4', caption }
         : { document: { url: filePath }, mimetype: 'video/mp4', fileName: safeName(title) + '.mp4', caption }
 
