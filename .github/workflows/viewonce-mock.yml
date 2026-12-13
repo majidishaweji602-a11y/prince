@@ -1,0 +1,32 @@
+name: PRINCE View Once Mock Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'core/zuko.handler.js'
+      - 'lib/viewOnce.js'
+      - 'tests/viewonce.mock.test.js'
+      - '.github/workflows/viewonce-mock.yml'
+  pull_request:
+    paths:
+      - 'core/zuko.handler.js'
+      - 'lib/viewOnce.js'
+      - 'tests/viewonce.mock.test.js'
+      - '.github/workflows/viewonce-mock.yml'
+  workflow_dispatch:
+
+jobs:
+  viewonce-mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check View Once JavaScript syntax
+        run: |
+          node --check core/zuko.handler.js
+          node --check lib/viewOnce.js
+      - name: Run View Once mock tests
+        run: node --test tests/viewonce.mock.test.js
