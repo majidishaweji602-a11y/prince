@@ -3,7 +3,7 @@ import { zukoStartAlwaysOnline, zukoStopAlwaysOnline } from '../lib/zuko.presenc
 import { zukoCard } from '../lib/zuko.frame.js'
 import pino from 'pino'
 import {
-  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWebVersion, ZukoDisconnect
+  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWebVersion, ZukoDisconnect, ZukoBrowsers
 } from './zuko.baileys.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAuth, zukoIsRegistered, zukoIsLinked, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
@@ -225,6 +225,9 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   zukoHub.sessions.set(number, session)
 
   const sock = zukoMakeSock({
+    // Android companion fingerprint: WhatsApp may withhold View Once fanout from Web-class devices.
+    // A fresh link is required for an existing account to adopt this identity.
+    browser: ZukoBrowsers.android('13'),
     ...(version ? { version } : {}),
     logger,
     printQRInTerminal: false,
