@@ -88,7 +88,7 @@ async function downloadToFile(url, filePath) {
   const limiter = new Transform({
     transform(chunk, encoding, callback) {
       bytes += chunk.length
-      if (bytes > MAX_DOWNLOAD_BYTES) return callback(new Error('Video imezidi 64 MB.'))
+      if (bytes > MAX_DOWNLOAD_BYTES) return callback(new Error('Video imezidi 200 MB.'))
       callback(null, chunk)
     }
   })
