@@ -225,9 +225,8 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   zukoHub.sessions.set(number, session)
 
   const sock = zukoMakeSock({
-    // Android companion fingerprint: WhatsApp may withhold View Once fanout from Web-class devices.
-    // A fresh link is required for an existing account to adopt this identity.
-    browser: ZukoBrowsers.android('13'),
+    // Keep the existing Mac Chrome device identity while testing View Once handling.
+    browser: ZukoBrowsers.macOS('Chrome'),
     ...(version ? { version } : {}),
     logger,
     printQRInTerminal: false,
