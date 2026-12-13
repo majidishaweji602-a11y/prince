@@ -3,6 +3,47 @@ import { zukoCtx, zukoDownload, zukoUnwrap } from '../lib/zuko.admin.js'
 import { zukoLog } from '../lib/zuko.utils.js'
 
 const MEDIA_RE = /^(image|video|audio|sticker|document)Message$/
+const VIEW_ONCE_UNAVAILABLE =
+  'WhatsApp haikutuma media ya View Once kwa linked device hii (mediaKey haipo au ni tupu). Prince Mini haiwezi kuirejesha kutoka kwenye quote hii. Fungua ujumbe kwenye simu iliyopairiwa au omba utumwe tena kama media ya kawaida.'
+
+function hasValue(value) {
+  if (value == null) return false
+  if (typeof value === 'string') return value.trim().length > 0
+  if (typeof value.length === 'number') return value.length > 0
+  return true
+}
+
+function isViewOnceMessage(message, key) {
+  if (key?.isViewOnce) return true
+  let current = message
+  for (let i = 0; i < 6 && current; i++) {
+    if (
+      current.viewOnceMessage ||
+      current.viewOnceMessageV2 ||
+      current.viewOnceMessageV2Extension
+    ) return true
+    const content = zukoUnwrap(current) || {}
+    const type = Object.keys(content).find((name) => MEDIA_RE.test(name))
+    if (type && content[type]?.viewOnce) return true
+    const next = current.ephemeralMessage?.message ||
+      current.viewOnceMessage?.message ||
+      current.viewOnceMessageV2?.message ||
+      current.viewOnceMessageV2Extension?.message ||
+      current.documentWithCaptionMessage?.message
+    if (!next) break
+    current = next
+  }
+  return false
+}
+
+function hasMediaKey(content) {
+  return hasValue(content?.mediaKey)
+}
+
+function isMissingViewOnceKey(error) {
+  return /cannot derive from empty media key|empty media key|media.?key.*(missing|empty)/i
+    .test(error?.message || String(error || ''))
+}
 
 function payloadFor(type, content, buffer) {
   switch (type) {
@@ -65,8 +106,9 @@ async function downloadFromMessage(sock, message, info) {
     const media = info?.content
     if (
       !media?.url &&
+      !media?.directPath &&
       !media?.thumbnailDirectPath &&
-      media?.mediaKey &&
+      hasMediaKey(media) &&
       typeof sock.updateMediaMessage === 'function'
     ) {
       const refreshed = await sock.updateMediaMessage(message)
@@ -102,6 +144,10 @@ async function fetchMedia(z, quoted) {
   for (const candidate of candidates) {
     const info = mediaInfo(candidate.message)
     if (!info) continue
+    const viewOnce = isViewOnceMessage(candidate.message, candidate.key)
+    if (viewOnce && !hasMediaKey(info.content)) {
+      throw new Error(VIEW_ONCE_UNAVAILABLE)
+    }
     try {
       const buffer = await downloadFromMessage(z.sock, candidate, info)
       if (Buffer.isBuffer(buffer) && buffer.length) {
@@ -109,8 +155,11 @@ async function fetchMedia(z, quoted) {
       }
       throw new Error('Baileys returned an empty media buffer')
     } catch (error) {
-      lastError = error
-      zukoLog.warn(`vv full-message download failed: ${error?.message || error}`)
+      lastError = viewOnce && isMissingViewOnceKey(error)
+        ? new Error(VIEW_ONCE_UNAVAILABLE)
+        : error
+      zukoLog.warn(`vv full-message download failed: ${lastError?.message || lastError}`)
+      if (viewOnce && isMissingViewOnceKey(error)) throw lastError
     }
   }
 
@@ -127,6 +176,7 @@ async function fetchMedia(z, quoted) {
   }
 
   if (!source) throw new Error('No image, video, audio, sticker or document was found in the replied message.')
+  if (lastError?.message === VIEW_ONCE_UNAVAILABLE) throw lastError
   throw new Error(lastError?.message || 'WhatsApp could not re-upload this media. It may already be expired or unavailable.')
 }
 
