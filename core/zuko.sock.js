@@ -3,7 +3,7 @@ import { zukoStartAlwaysOnline, zukoStopAlwaysOnline } from '../lib/zuko.presenc
 import { zukoCard } from '../lib/zuko.frame.js'
 import pino from 'pino'
 import {
-  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWebVersion, ZukoDisconnect
+  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWebVersion, ZukoDisconnect, ZukoBrowsers
 } from './zuko.baileys.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAuth, zukoIsRegistered, zukoIsLinked, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
@@ -225,6 +225,8 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
   zukoHub.sessions.set(number, session)
 
   const sock = zukoMakeSock({
+    // Preserve Mac Chrome identity while testing View Once media handling.
+    browser: ZukoBrowsers.macOS('Chrome'),
     ...(version ? { version } : {}),
     logger,
     printQRInTerminal: false,
