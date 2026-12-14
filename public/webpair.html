@@ -236,14 +236,13 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   .sec[data-i="selectServer"]{margin-top:17px}
 }
 
-/* Hide the visible video rectangle; retain the embedded audio playback */
+/* Keep the YouTube player large enough to initialize, but outside the visible page */
 .xmas-player.show{
-  display:block;position:absolute;width:1px;height:1px;min-width:1px;min-height:1px;
-  overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);
-  white-space:nowrap;border:0;padding:0;margin:-1px;opacity:.001;
-  pointer-events:none;aspect-ratio:auto
+  display:block;position:fixed;left:-220px;bottom:0;width:200px;height:200px;
+  min-width:200px;min-height:200px;overflow:hidden;border:0;padding:0;margin:0;
+  opacity:.01;pointer-events:none;z-index:-1;aspect-ratio:auto
 }
-.xmas-player iframe{width:1px;height:1px}
+.xmas-player iframe{display:block;width:200px;height:200px;border:0}
 
 /* English-only Christmas edition with animated photo moments */
 .holiday-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
@@ -272,7 +271,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 <div class="ann" id="ann"></div>
 <section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until New Year</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div></section>
 <section class="holiday-gallery" aria-label="Christmas and New Year photos"><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Beautifully decorated Christmas tree"><span>MAGICAL CHRISTMAS</span></div><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="New Year fireworks in the night sky"><span>HAPPY NEW YEAR</span></div></section>
-<section class="xmas-music" aria-label="Christmas music"><div class="music-title">🎶 We Wish You a Merry Christmas 🎄</div><div class="music-sub" id="xmasMusicSub">Christmas music will start when you first tap anywhere on the page.</div><button class="xmas-play" id="xmasPlay" type="button">▶ Play Christmas Music</button><div class="xmas-player" id="xmasPlayer"><iframe id="xmasFrame" title="We Wish You a Merry Christmas – Enya" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></section>
+<section class="xmas-music" aria-label="Christmas music"><div class="music-title">🎶 We Wish You a Merry Christmas 🎄</div><div class="music-sub" id="xmasMusicSub">Christmas music will start when you first tap anywhere on the page.</div><button class="xmas-play" id="xmasPlay" type="button">▶ Play Christmas Music</button><div class="xmas-player" id="xmasPlayer"><iframe id="xmasFrame" title="We Wish You a Merry Christmas – Enya" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="eager"></iframe></div></section>
 
 
 <div class="cols">
@@ -527,10 +526,10 @@ let xmasMusicStarted = false;
 function startXmasMusic(){
   if (xmasMusicStarted) return;
   const player = $('xmasPlayer'), frame = $('xmasFrame');
-  // Start on the visitor's first real tap/click so the browser permits audible playback.
-  xmasMusicStarted = true;
-  frame.src = 'https://www.youtube-nocookie.com/embed/hUTJVXIsqaM?autoplay=1&playsinline=1&controls=1&rel=0';
+  // Load the player eagerly after the visitor's first real interaction.
   player.classList.add('show');
+  frame.src = 'https://www.youtube-nocookie.com/embed/hUTJVXIsqaM?autoplay=1&playsinline=1&controls=1&rel=0';
+  xmasMusicStarted = true;
   if (xmasPlayButton) xmasPlayButton.textContent = '🎄 Music is starting…';
   $('xmasMusicSub').textContent = 'Enya · We Wish You a Merry Christmas';
 }
