@@ -257,6 +257,14 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 #langBtn{display:none!important}
 @media(max-width:360px){.holiday-gallery{gap:7px}.holiday-photo{height:105px}}
 @media(prefers-reduced-motion:reduce){.holiday-photo img,.holiday-photo span,.holiday-title,.music-title{animation:none!important}}
+/* Santa Claus walking animation */
+.santa-walk{height:58px;position:relative;overflow:hidden;margin:8px -12px -15px;border-top:1px solid rgba(250,204,21,.2);background:linear-gradient(90deg,rgba(255,255,255,.02),rgba(34,197,94,.08),rgba(255,255,255,.02))}
+.santa-person{position:absolute;left:-58px;bottom:3px;display:inline-block;font-size:39px;white-space:nowrap;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));animation:santa-walk-across 12s linear infinite,santa-step .42s ease-in-out infinite alternate}
+.santa-footprints{position:absolute;left:-100px;bottom:5px;font-size:16px;opacity:.55;white-space:nowrap;animation:santa-trail 12s linear infinite}
+@keyframes santa-walk-across{from{left:-58px}to{left:calc(100% + 58px)}}
+@keyframes santa-trail{from{left:-100px}to{left:calc(100% + 100px)}}
+@keyframes santa-step{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-5px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.santa-person,.santa-footprints{animation:none;left:calc(50% - 22px)}}
 </style></head>
 <body><div class="app">
 
@@ -269,7 +277,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   </div>
 </header>
 <div class="ann" id="ann"></div>
-<section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until New Year</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div></section>
+<section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until New Year</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div><div class="santa-walk" aria-label="Santa Claus walking with a gift"><span class="santa-footprints" aria-hidden="true">👣　👣　👣</span><span class="santa-person" aria-hidden="true">🎅🎁</span></div></section>
 <section class="holiday-gallery" aria-label="Christmas and New Year photos"><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Beautifully decorated Christmas tree"><span>MAGICAL CHRISTMAS</span></div><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="New Year fireworks in the night sky"><span>HAPPY NEW YEAR</span></div></section>
 <section class="xmas-music" aria-label="Christmas music"><div class="music-title">🎶 We Wish You a Merry Christmas 🎄</div><div class="music-sub" id="xmasMusicSub">Christmas music will start when you first tap anywhere on the page.</div><button class="xmas-play" id="xmasPlay" type="button">▶ Play Christmas Music</button><div class="xmas-player" id="xmasPlayer"><iframe id="xmasFrame" title="We Wish You a Merry Christmas – Enya" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="eager"></iframe></div></section>
 
