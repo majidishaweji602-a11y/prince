@@ -7,7 +7,7 @@ import { zukoNumber, zukoLog } from '../lib/zuko.utils.js'
 import { zukoGet, zukoSet } from '../lib/zuko.store.js'
 import { zukoGroupHooks } from '../lib/zuko.grouphooks.js'
 import { zukoGroup } from '../lib/zuko.admin.js'
-import { zukoIsExempt, zukoPunish } from '../lib/zuko.shield.js'
+import { zukoIsExempt, zukoPunish, zukoShieldEnabled } from '../lib/zuko.shield.js'
 import { zukoLooksLikeBot, zukoIsOwnSession, zukoIsGroupStatus } from '../lib/zuko.antibot.js'
 import { zukoStatusPoster } from '../lib/zuko.status.js'
 import { zukoPresenceOnMessage } from '../lib/zuko.presence.js'
@@ -273,7 +273,7 @@ export async function zukoHandle(session, upsert) {
       // groupStatusMessageV2; handle it before the personal-status early return.
       const preStatusContent = unwrap(msg.message)
       const preStatusCtx = Object.values(preStatusContent || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
-      if (!msg.key.fromMe && zukoGet(session.number, 'antigroupstatus', false) &&
+      if (!msg.key.fromMe && zukoShieldEnabled(session.number, jid, 'antigroupstatus') &&
           jid.endsWith('@g.us') && zukoIsGroupStatus(preStatusContent, preStatusCtx, msg.key)) {
         const exempt = await zukoIsExempt(sock, session, jid, msg)
         zukoLog.info?.(`antigroupstatus: Group Status V2 detected in ${jid} from ${msg.key.participant || msg.key.participantAlt} (exempt=${exempt})`)
@@ -394,7 +394,7 @@ export async function zukoHandle(session, upsert) {
           (abCtx.stanzaId && zukoLooksLikeBot({ key: { id: abCtx.stanzaId } }, null)) ||
           (abCtx.mentionedJid || []).some((j) => zukoHub.sessions.has(zukoNumber(j)))
         )
-        if (zukoGet(session.number, 'antibot', false) && (looksLikeBotCmd || talksToBot || zukoLooksLikeBot(msg, c))) {
+        if (zukoShieldEnabled(session.number, jid, 'antibot') && (looksLikeBotCmd || talksToBot || zukoLooksLikeBot(msg, c))) {
           if (!(await zukoIsExempt(sock, session, jid, msg))) {
             await zukoPunish(sock, session, jid, msg, 'antibot', 'bots are not allowed here')
             continue
