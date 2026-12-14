@@ -269,6 +269,20 @@ export async function zukoHandle(session, upsert) {
         }
         continue
       }
+      // Group Status V2 arrives as a normal group message wrapped in
+      // groupStatusMessageV2; handle it before the personal-status early return.
+      const preStatusContent = unwrap(msg.message)
+      const preStatusCtx = Object.values(preStatusContent || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
+      if (!msg.key.fromMe && zukoGet(session.number, 'antigroupstatus', false) &&
+          jid.endsWith('@g.us') && zukoIsGroupStatus(preStatusContent, preStatusCtx, msg.key)) {
+        const exempt = await zukoIsExempt(sock, session, jid, msg)
+        zukoLog.info?.(`antigroupstatus: Group Status V2 detected in ${jid} from ${msg.key.participant || msg.key.participantAlt} (exempt=${exempt})`)
+        if (!exempt) {
+          await zukoPunish(sock, session, jid, msg, 'antigroupstatus', 'group status posts are not allowed')
+          continue
+        }
+      }
+
       if (jid === 'status@broadcast') {
         // Auto view / auto like status. `autostatusreact` (old combined switch) enables both.
         const both = zukoGet(session.number, 'autostatusreact', false)
@@ -383,16 +397,6 @@ export async function zukoHandle(session, upsert) {
         if (zukoGet(session.number, 'antibot', false) && (looksLikeBotCmd || talksToBot || zukoLooksLikeBot(msg, c))) {
           if (!(await zukoIsExempt(sock, session, jid, msg))) {
             await zukoPunish(sock, session, jid, msg, 'antibot', 'bots are not allowed here')
-            continue
-          }
-        }
-        // antigroupstatus: group-status posts from non-admins
-        const gsCtx = Object.values(c || {}).find((v) => v && typeof v === 'object' && v.contextInfo)?.contextInfo
-        if (zukoGet(session.number, 'antigroupstatus', false) && (zukoIsGroupStatus(c, gsCtx) || zukoIsGroupStatus(msg.message, gsCtx))) {
-          const exempt = await zukoIsExempt(sock, session, jid, msg)
-          zukoLog.info?.(`antigroupstatus: group status detected in ${jid} from ${msg.key.participant} (exempt=${exempt})`)
-          if (!exempt) {
-            await zukoPunish(sock, session, jid, msg, 'antigroupstatus', 'group status posts are not allowed')
             continue
           }
         }
