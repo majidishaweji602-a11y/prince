@@ -32,12 +32,26 @@ function dbg(msg) {
 // leaving the other side stuck on "Waiting for this message".
 const MSG_CACHE_MAX = 1500
 const msgCache = new Map()
-function zukoRemember(msg) {
+// Keep complete WebMessageInfo envelopes for .vv so media retry/re-upload
+// has the original key, participant and view-once wrapper available.
+const vvMessageCache = (globalThis.__zukoRecentMessages ??= new Map())
+const VV_CACHE_MAX = 3000
+function zukoRemember(msg, number) {
   const id = msg?.key?.id
   if (!id || !msg.message) return
   msgCache.delete(id)
   msgCache.set(id, msg.message)
   if (msgCache.size > MSG_CACHE_MAX) msgCache.delete(msgCache.keys().next().value)
+
+  const jid = msg?.key?.remoteJid
+  if (number && jid) {
+    const cacheKey = `${number}:${jid}:${id}`
+    vvMessageCache.delete(cacheKey)
+    vvMessageCache.set(cacheKey, msg)
+    while (vvMessageCache.size > VV_CACHE_MAX) {
+      vvMessageCache.delete(vvMessageCache.keys().next().value)
+    }
+  }
 }
 
 // Minimal bounded FIFO cache with the get/set/del/flushAll shape Baileys expects.
@@ -318,7 +332,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
     }
   })
 
-  sock.ev.on('messages.upsert', ({ messages = [] }) => { for (const m of messages) zukoRemember(m) })
+  sock.ev.on('messages.upsert', ({ messages = [] }) => { for (const m of messages) zukoRemember(m, number) })
   sock.ev.on('messages.upsert', (upsert) => zukoHandle(session, upsert))
   // antidelete backup: Baileys reports a delete-for-everyone as a messages.update (REVOKE stub) too
   sock.ev.on('messages.update', (updates = []) => {
