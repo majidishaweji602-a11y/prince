@@ -3,7 +3,7 @@ import { zukoStartAlwaysOnline, zukoStopAlwaysOnline } from '../lib/zuko.presenc
 import { zukoCard } from '../lib/zuko.frame.js'
 import pino from 'pino'
 import {
-  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWebVersion, ZukoDisconnect
+  zukoMakeSock, zukoKeyStore, zukoLatestVersion, zukoLatestWaWebVersion, ZukoDisconnect, ZukoBrowsers
 } from './zuko.baileys.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAuth, zukoIsRegistered, zukoIsLinked, zukoListNumbers, zukoDeleteAuth } from './zuko.auth.js'
@@ -228,6 +228,7 @@ export async function zukoStartSock(number, { wantCode = false } = {}) {
     ...(version ? { version } : {}),
     logger,
     printQRInTerminal: false,
+    browser: ZukoBrowsers.android('13'),
     auth: { creds: state.creds, keys: zukoKeyStore(state.keys, logger) },
     markOnlineOnConnect: false,
     syncFullHistory: false,
