@@ -149,6 +149,125 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
  .hero{margin-top:26px}.ring{width:170px;height:170px}.links{margin-top:20px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+/* Christmas music panel */
+.xmas-music{margin:12px 0 18px;padding:14px;border:1px solid #b68b2c;border-radius:20px;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(250,204,21,.16),transparent 65%),linear-gradient(145deg,#071b13,#102b20);box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.xmas-music .music-title{font-weight:800;color:#facc15;font-size:clamp(16px,4.8vw,20px)}
+.xmas-music .music-sub{color:#e5e7eb;font-size:13px;margin:3px 0 10px}
+.xmas-play{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(90deg,#facc15,#f59e0b);color:#241600;font-weight:800;box-shadow:0 0 18px rgba(250,204,21,.28)}
+.xmas-player{display:none;margin-top:12px;overflow:hidden;border-radius:14px;aspect-ratio:16/9;background:#000}
+.xmas-player.show{display:block}.xmas-player iframe{width:100%;height:100%;border:0}
+
+/* Christmas/New Year additions: visual-only, pairing logic untouched */
+.holiday{margin:12px 0 18px;position:relative;overflow:hidden;text-align:center;border:1px solid #16a34a;border-radius:20px;padding:15px 12px;background:radial-gradient(ellipse at 80% 100%,rgba(22,163,74,.28),transparent 55%),linear-gradient(115deg,#031a12,#062b1b 55%,#07140e);box-shadow:0 0 22px rgba(34,197,94,.12)}
+.holiday:before{content:'❄  ✦  ❄';position:absolute;inset:8px auto auto 12px;color:#d1fae5;opacity:.65;font-size:17px;letter-spacing:12px;pointer-events:none}
+.holiday-title{font-size:clamp(20px,6vw,29px);font-weight:800;line-height:1.2;color:#f8fafc;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.holiday-title em{font-style:normal;color:#facc15}
+.holiday-count{display:block;width:min(100%,360px);box-sizing:border-box;overflow:hidden;margin:10px auto 0;padding:7px 0;border:2px solid #16a34a;border-radius:999px;color:#fff;font-size:clamp(13px,4vw,17px);font-weight:700;background:rgba(0,0,0,.2);white-space:nowrap}
+.holiday-count span{display:inline-block;min-width:max-content;padding-left:100%;animation:newyear-countdown-marquee 14s linear infinite;font-variant-numeric:tabular-nums}
+@keyframes newyear-countdown-marquee{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.holiday-count:hover span{animation-play-state:paused}
+.holiday-count b{color:#facc15;font-variant-numeric:tabular-nums}
+.holiday-decor{position:absolute;right:12px;bottom:2px;font-size:clamp(34px,10vw,54px);filter:drop-shadow(0 0 9px rgba(250,204,21,.45));pointer-events:none}
+.holiday-msg{margin:0 54px 0 0}
+.ticker{width:100%;overflow:hidden;margin:18px 0 0;padding:9px 0;border-top:2px solid #16a34a;border-bottom:2px solid #16a34a;background:rgba(0,25,14,.55);color:#facc15;font-weight:700;white-space:nowrap}
+.ticker-track{display:inline-block;min-width:100%;padding-left:100%;animation:holiday-marquee 22s linear infinite}
+@keyframes holiday-marquee{to{transform:translateX(-100%)}}
+.srvico{width:42px;height:42px;font-size:22px;border-radius:13px}
+.srvbtn{gap:10px;padding:11px 12px;border-radius:17px}
+.srvtxt b{font-size:clamp(14px,4vw,17px)}
+.srvtxt span{font-size:12px;gap:2px 6px}
+.sdot{width:9px;height:9px}
+.chev{font-size:18px}
+.pie{width:52px;height:52px}.pie b{width:41px;height:41px;font-size:12px}
+.opt{gap:10px;padding:9px 10px}.opt .r1{font-size:clamp(15px,4.4vw,18px)}.opt small{font-size:12px}
+.opt.auto{font-size:15px;padding:11px 10px}
+@media(max-width:400px){.srvico{width:38px;height:38px;font-size:20px}.srvbtn{padding:10px;gap:9px}.pie{width:48px;height:48px}.pie b{width:38px;height:38px}.holiday{padding:14px 9px}.holiday-decor{right:7px;font-size:36px}.holiday-msg{margin-right:38px}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none;padding-left:0;white-space:normal}}
+
+/* Server selector prominence: visual-only; preserve existing server selection logic */
+.sec[data-i="selectServer"]{
+  display:flex;align-items:center;gap:10px;margin:20px 2px 10px;
+  color:#facc15;font-size:14px;font-weight:800;letter-spacing:.14em;
+  text-shadow:0 0 14px rgba(250,204,21,.2)
+}
+.sec[data-i="selectServer"]::before{
+  content:"";width:24px;height:2px;border-radius:9px;
+  background:linear-gradient(90deg,#facc15,#22c55e);box-shadow:0 0 10px rgba(250,204,21,.35)
+}
+.srvbtn{
+  position:relative;min-height:76px;padding:14px 15px;
+  border:1px solid rgba(250,204,21,.55);
+  background:linear-gradient(115deg,rgba(8,32,25,.97),rgba(13,27,49,.96));
+  box-shadow:0 0 0 1px rgba(250,204,21,.08),0 12px 30px rgba(0,0,0,.22),0 0 22px rgba(34,197,94,.10);
+  transition:border-color .2s,transform .2s,box-shadow .2s
+}
+.srvbtn:hover,.srvbtn[aria-expanded="true"]{
+  border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.12),0 14px 32px rgba(0,0,0,.28),0 0 26px rgba(34,197,94,.16)
+}
+.srvico{
+  width:48px;height:48px;border:1px solid rgba(250,204,21,.32);
+  border-radius:15px;background:linear-gradient(145deg,rgba(250,204,21,.18),rgba(34,197,94,.16));
+  color:#facc15;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)
+}
+.srvtxt b{color:#fff;font-size:clamp(16px,4.5vw,19px)}
+.srvtxt span{margin-top:4px;color:#cbd5e1;font-size:13px}
+.srvtxt .sdot{box-shadow:0 0 9px currentColor}
+.chev{color:#facc15}
+.list{
+  margin-top:9px;padding:7px;border:1px solid rgba(250,204,21,.38);
+  background:linear-gradient(145deg,#0b1d19,#101b2c);
+  box-shadow:0 16px 34px rgba(0,0,0,.3)
+}
+.opt{border:1px solid transparent;transition:background .15s,border-color .15s}
+.opt:hover:not(:disabled),.opt[aria-selected="true"]{
+  border-color:rgba(250,204,21,.35);
+  background:linear-gradient(100deg,rgba(250,204,21,.10),rgba(34,197,94,.10))
+}
+.opt .r1{color:#f8fafc}
+.opt .r1 em{color:#4ade80}
+.opt .r1 em.busy{color:#facc15}
+.opt .r1 em.full,.opt .r1 em.offline{color:#fb7185}
+.opt small{color:#cbd5e1}
+@media(max-width:400px){
+  .srvbtn{min-height:68px;padding:11px 12px}
+  .srvico{width:42px;height:42px}
+  .sec[data-i="selectServer"]{margin-top:17px}
+}
+
+/* Audio-only YouTube player: keep a real rendered frame without showing a video box. */
+.xmas-player.show{
+  display:block;position:fixed;left:-220px;bottom:0;width:200px;height:200px;
+  min-width:200px;min-height:200px;overflow:hidden;border:0;padding:0;margin:0;
+  opacity:.02;pointer-events:none;z-index:0;aspect-ratio:auto
+}
+.xmas-player iframe{display:block;width:200px;height:200px;border:0}
+
+/* English-only Christmas edition with animated photo moments */
+.holiday-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.holiday-photo{height:clamp(112px,34vw,170px);position:relative;overflow:hidden;border:1px solid rgba(250,204,21,.55);border-radius:17px;background:#071b13;box-shadow:0 9px 24px rgba(0,0,0,.24)}
+.holiday-photo img{width:100%;height:100%;display:block;object-fit:cover;animation:holiday-photo-zoom 18s ease-in-out infinite alternate}
+.holiday-photo:nth-child(2) img{animation-delay:-7s}
+.holiday-photo:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.holiday-photo span{position:absolute;z-index:1;left:8px;right:8px;bottom:10px;text-align:center;color:#fff;font-weight:900;font-size:clamp(11px,3.5vw,15px);letter-spacing:.1em;text-shadow:0 2px 8px #000;animation:holiday-text-glow 2.8s ease-in-out infinite alternate,holiday-rainbow 3s linear infinite}
+@keyframes holiday-photo-zoom{from{transform:scale(1)}to{transform:scale(1.13)}}
+@keyframes holiday-text-glow{from{opacity:.78;transform:translateY(2px)}to{opacity:1;transform:translateY(-2px)}}
+.holiday-title,.music-title{background:linear-gradient(90deg,#ff3b30,#ff9f0a,#ffe600,#34c759,#00c7ff,#5856d6,#ff2d55,#ff3b30);background-size:300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:holiday-text-glow 2.8s ease-in-out infinite alternate,holiday-rainbow 4s linear infinite,holiday-flash 1.4s ease-in-out infinite alternate}
+.ticker-track{background:linear-gradient(90deg,#ff3b30,#ffcc00,#34c759,#00c7ff,#bf5af2,#ff2d55);background-size:300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:holiday-marquee 22s linear infinite,holiday-rainbow 5s linear infinite}
+@keyframes holiday-rainbow{to{background-position:300% 0}}
+@keyframes holiday-flash{0%,100%{filter:brightness(1);text-shadow:0 0 5px rgba(255,255,255,.25)}50%{filter:brightness(1.8);text-shadow:0 0 16px rgba(255,255,255,.9),0 0 28px rgba(255,215,0,.65)}}
+#langBtn{display:none!important}
+@media(max-width:360px){.holiday-gallery{gap:7px}.holiday-photo{height:105px}}
+@media(prefers-reduced-motion:reduce){.holiday-photo img,.holiday-photo span,.holiday-title,.music-title{animation:none!important}}
+/* Santa Claus walking animation */
+.santa-walk{height:58px;position:relative;overflow:hidden;margin:8px -12px -15px;border-top:1px solid rgba(250,204,21,.2);background:linear-gradient(90deg,rgba(255,255,255,.02),rgba(34,197,94,.08),rgba(255,255,255,.02))}
+.santa-person{position:absolute;left:-58px;bottom:3px;display:inline-block;font-size:39px;white-space:nowrap;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));animation:santa-walk-across 12s linear infinite,santa-step .42s ease-in-out infinite alternate}
+.santa-footprints{position:absolute;left:-100px;bottom:5px;font-size:16px;opacity:.55;white-space:nowrap;animation:santa-trail 12s linear infinite}
+@keyframes santa-walk-across{from{left:-58px}to{left:calc(100% + 58px)}}
+@keyframes santa-trail{from{left:-100px}to{left:calc(100% + 100px)}}
+@keyframes santa-step{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-5px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.santa-person,.santa-footprints{animation:none;left:calc(50% - 22px)}}
 </style></head>
 <body><div class="app">
 
@@ -156,11 +275,15 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   <span class="word">PRINCE MINI</span>
   <div class="chips">
     <ul class="langlist" id="langList" role="listbox"></ul>
-    <button class="chip" id="langBtn" type="button" aria-haspopup="listbox"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i="language">Language</span></button>
+    <button class="chip" id="langBtn" type="button" aria-haspopup="listbox" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i="language">Language</span></button>
     <button class="chip" id="modeBtn" type="button" aria-label="Mode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span data-i="mode">Mode</span></button>
   </div>
 </header>
 <div class="ann" id="ann"></div>
+<section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until New Year</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div><div class="santa-walk" aria-label="Santa Claus walking with a gift"><span class="santa-footprints" aria-hidden="true">👣　👣　👣</span><span class="santa-person" aria-hidden="true">🎅🎁</span></div></section>
+<section class="holiday-gallery" aria-label="Christmas and New Year photos"><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Beautifully decorated Christmas tree"><span>MAGICAL CHRISTMAS</span></div><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="New Year fireworks in the night sky"><span>HAPPY NEW YEAR</span></div></section>
+<section class="xmas-music" aria-label="Christmas music"><div class="music-title">🎶 We Wish You a Merry Christmas 🎄</div><div class="music-sub" id="xmasMusicSub">Christmas music will start when you first tap anywhere on the page.</div><button class="xmas-play" id="xmasPlay" type="button">▶ Play Christmas Music</button><div class="xmas-player" id="xmasPlayer"><iframe id="xmasFrame" title="We Wish You a Merry Christmas – Enya" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="eager"></iframe></div></section>
+
 
 <div class="cols">
 <div class="colA">
@@ -228,6 +351,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   </div>
 </section>
 </div>
+<div class="ticker" aria-label="Holiday greeting"><div class="ticker-track" id="holidayTicker">✨ PRINCE MINI inawatakia Krismasi njema na mwaka mpya wenye furaha, amani na mafanikio! 🎄✨</div></div>
 <footer class="foot">© <span id="year"></span> PRINCE MINI · engraved by PRINCE</footer>
 </div>
 </div>
@@ -358,8 +482,7 @@ const ACCENTS = { green:['#22c55e','#04170b'], blue:['#3b82f6','#fff'], purple:[
 const $ = (id) => document.getElementById(id);
 let lang = 'en', theme = 'dark', accent = 'green', selectedId = null, pollTimer, cdTimer, busy = false, resState = null, runId = 0, hitDone = false;
 const ls = { get(k){ try { return localStorage.getItem(k) } catch (_) { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch (_) {} } };
-{ const q = new URLSearchParams(location.search).get('lang'), nav = ((navigator.language || 'en').slice(0, 2)).toLowerCase();
-  lang = [q, ls.get('nexus_lang'), nav].find((x) => x && T[x]) || 'en'; }
+{ lang = 'en'; }
 theme = ['dark','light'].includes(ls.get('nexus_theme')) ? ls.get('nexus_theme') : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 if (ACCENTS[ls.get('nexus_accent')]) accent = ls.get('nexus_accent');
 let auto = ls.get('nexus_auto') !== '0';
@@ -407,6 +530,87 @@ async function getPass(){
 }
 
 
+
+
+const xmasPlayButton = $('xmasPlay');
+let xmasYTPlayer = null;
+let xmasYTReady = false;
+let xmasPlayPending = false;
+let xmasMusicStarted = false;
+function setXmasMusicStatus(message, buttonText){
+  $('xmasMusicSub').textContent = message;
+  if (xmasPlayButton && buttonText) xmasPlayButton.textContent = buttonText;
+}
+// Use the YouTube IFrame API so the page only says the song is playing
+// after YouTube reports the actual PLAYING state.
+window.onYouTubeIframeAPIReady = function(){
+  xmasYTPlayer = new YT.Player('xmasFrame', {
+    width:'200', height:'200', videoId:'hUTJVXIsqaM',
+    playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,enablejsapi:1},
+    events:{
+      onReady:function(){
+        xmasYTReady = true;
+        if (xmasPlayPending) {
+          try { xmasYTPlayer.playVideo(); } catch (_) {}
+        }
+      },
+      onStateChange:function(event){
+        if (event.data === YT.PlayerState.PLAYING) {
+          xmasMusicStarted = true;
+          setXmasMusicStatus('Now playing · Enya — We Wish You a Merry Christmas','🎄 Music is playing');
+        } else if (event.data === YT.PlayerState.BUFFERING) {
+          setXmasMusicStatus('Connecting to the music…','⏳ Loading music…');
+        } else if (event.data === YT.PlayerState.PAUSED) {
+          xmasMusicStarted = false;
+          setXmasMusicStatus('Music paused. Tap the page to play again.','▶ Play Christmas Music');
+        } else if (event.data === YT.PlayerState.ENDED) {
+          xmasMusicStarted = false;
+          setXmasMusicStatus('The song has finished. Tap to play again.','▶ Play Again');
+        }
+      },
+      onError:function(){
+        xmasMusicStarted = false;
+        setXmasMusicStatus('YouTube could not play this track. Check the connection or try again.','▶ Try Again');
+      }
+    }
+  });
+};
+function startXmasMusic(){
+  $('xmasPlayer').classList.add('show');
+  xmasPlayPending = true;
+  if (xmasYTReady && xmasYTPlayer) {
+    try { xmasYTPlayer.playVideo(); setXmasMusicStatus('Connecting to the music…','⏳ Loading music…'); }
+    catch (_) { setXmasMusicStatus('Tap Play Christmas Music to retry.','▶ Play Christmas Music'); }
+  } else {
+    setXmasMusicStatus('Preparing the music player… tap Play Christmas Music if it does not start.','⏳ Preparing…');
+  }
+}
+if (xmasPlayButton) xmasPlayButton.addEventListener('click', startXmasMusic);
+// The first real touch/click anywhere starts playback; later taps can retry or resume.
+document.addEventListener('pointerdown', startXmasMusic, { once:true, capture:true });
+document.addEventListener('keydown', startXmasMusic, { once:true, capture:true });
+const xmasYTScript = document.createElement('script');
+xmasYTScript.src = 'https://www.youtube.com/iframe_api';
+xmasYTScript.async = true;
+document.head.appendChild(xmasYTScript);
+
+function updateHolidayCountdown(){
+  const now=new Date();
+  const target=new Date(now.getFullYear()+1,0,1);
+  let left=Math.max(0,Math.floor((target-now)/1000));
+  const days=Math.floor(left/86400); left%=86400;
+  const hours=Math.floor(left/3600); left%=3600;
+  const minutes=Math.floor(left/60); const seconds=left%60;
+  $('holidayCount').textContent=days+' days · '+String(hours).padStart(2,'0')+'h '+String(minutes).padStart(2,'0')+'m '+String(seconds).padStart(2,'0')+'s until New Year';
+}
+let holidayCountdownTimer=null;
+function updateHolidayGreeting(){
+  $('holidayTitle').innerHTML='🎄 Merry <em>Christmas!</em> 🎅';
+  updateHolidayCountdown();
+  if(!holidayCountdownTimer) holidayCountdownTimer=setInterval(updateHolidayCountdown,1000);
+  $('holidayTicker').textContent='✨ PRINCE MINI WISHES YOU A MERRY CHRISTMAS AND A HAPPY NEW YEAR FILLED WITH JOY, PEACE AND SUCCESS! 🎄✨';
+}
+
 function fmtUp(s){
   if (s == null || isNaN(s)) return '--';
   s = Math.max(0, Math.floor(s));
@@ -426,11 +630,13 @@ const ICONS = {
 };
 
 function applyStatic(){
+  lang = 'en';
   const R = document.documentElement, ac = ACCENTS[accent];
   const an = $('ann'), msg = ANNOUNCEMENT[lang] || ANNOUNCEMENT.en || '';
   an.textContent = msg; an.classList.toggle('show', !!msg);
   R.dataset.theme = theme; R.lang = lang; R.dir = RTL.includes(lang) ? 'rtl' : 'ltr';
   R.style.setProperty('--a', ac[0]); R.style.setProperty('--on', ac[1]);
+  updateHolidayGreeting();
   renderDots(); renderLangs();
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
   document.querySelectorAll('[data-i]').forEach((el) => { el.textContent = t(el.dataset.i, { n: capacityHint() }); });
