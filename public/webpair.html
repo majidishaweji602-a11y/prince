@@ -151,14 +151,6 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 
-/* Christmas music panel */
-.xmas-music{margin:12px 0 18px;padding:14px;border:1px solid #b68b2c;border-radius:20px;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(250,204,21,.16),transparent 65%),linear-gradient(145deg,#071b13,#102b20);box-shadow:0 10px 28px rgba(0,0,0,.2)}
-.xmas-music .music-title{font-weight:800;color:#facc15;font-size:clamp(16px,4.8vw,20px)}
-.xmas-music .music-sub{color:#e5e7eb;font-size:13px;margin:3px 0 10px}
-.xmas-play{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(90deg,#facc15,#f59e0b);color:#241600;font-weight:800;box-shadow:0 0 18px rgba(250,204,21,.28)}
-.xmas-player{display:none;margin-top:12px;overflow:hidden;border-radius:14px;aspect-ratio:16/9;background:#000}
-.xmas-player.show{display:block}.xmas-player iframe{width:100%;height:100%;border:0}
-
 /* Christmas/New Year additions: visual-only, pairing logic untouched */
 .holiday{margin:12px 0 18px;position:relative;overflow:hidden;text-align:center;border:1px solid #16a34a;border-radius:20px;padding:15px 12px;background:radial-gradient(ellipse at 80% 100%,rgba(22,163,74,.28),transparent 55%),linear-gradient(115deg,#031a12,#062b1b 55%,#07140e);box-shadow:0 0 22px rgba(34,197,94,.12)}
 .holiday:before{content:'❄  ✦  ❄';position:absolute;inset:8px auto auto 12px;color:#d1fae5;opacity:.65;font-size:17px;letter-spacing:12px;pointer-events:none}
@@ -282,7 +274,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 <div class="ann" id="ann"></div>
 <section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until New Year</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div><div class="santa-walk" aria-label="Santa Claus walking with a gift"><span class="santa-footprints" aria-hidden="true">👣　👣　👣</span><span class="santa-person" aria-hidden="true">🎅🎁</span></div></section>
 <section class="holiday-gallery" aria-label="Christmas and New Year photos"><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Beautifully decorated Christmas tree"><span>MAGICAL CHRISTMAS</span></div><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="New Year fireworks in the night sky"><span>HAPPY NEW YEAR</span></div></section>
-<section class="xmas-music" aria-label="Christmas music"><div class="music-title">🎶 We Wish You a Merry Christmas 🎄</div><div class="music-sub" id="xmasMusicSub">Christmas music will start when you first tap anywhere on the page.</div><button class="xmas-play" id="xmasPlay" type="button">▶ Play Christmas Music</button><audio id="xmasAudio" preload="none" loop playsinline><source src="https://tmpfiles.org/dl/wcAfCMNmNdlg/file.mp3" type="audio/mpeg"></audio></section>
+
 
 
 <div class="cols">
@@ -532,47 +524,7 @@ async function getPass(){
 
 
 
-const xmasPlayButton = $('xmasPlay');
-const xmasAudio = $('xmasAudio');
-let xmasPlayPending = false;
-function setXmasMusicStatus(message, buttonText){
-  $('xmasMusicSub').textContent = message;
-  if (xmasPlayButton && buttonText) xmasPlayButton.textContent = buttonText;
-}
-if (xmasAudio) {
-  xmasAudio.addEventListener('playing', () => {
-    xmasPlayPending = false;
-    setXmasMusicStatus('Now playing · We Wish You a Merry Christmas','🎄 Music is playing');
-  });
-  xmasAudio.addEventListener('waiting', () => {
-    setXmasMusicStatus('Loading your Christmas music…','⏳ Loading music…');
-  });
-  xmasAudio.addEventListener('pause', () => {
-    if (!xmasAudio.ended) setXmasMusicStatus('Music paused. Tap the page to resume.','▶ Play Christmas Music');
-  });
-  xmasAudio.addEventListener('ended', () => {
-    setXmasMusicStatus('The song has finished. Tap to play again.','▶ Play Again');
-  });
-  xmasAudio.addEventListener('error', () => {
-    xmasPlayPending = false;
-    setXmasMusicStatus('The MP3 link could not be loaded. Check that the file is public and try again.','▶ Try Again');
-  });
-}
-async function startXmasMusic(){
-  if (!xmasAudio || (!xmasAudio.paused && !xmasAudio.ended)) return;
-  xmasPlayPending = true;
-  setXmasMusicStatus('Starting your Christmas music…','⏳ Loading music…');
-  try {
-    await xmasAudio.play();
-  } catch (_) {
-    xmasPlayPending = false;
-    setXmasMusicStatus('Tap Play Christmas Music to allow audio, or check the MP3 link.','▶ Play Christmas Music');
-  }
-}
-if (xmasPlayButton) xmasPlayButton.addEventListener('click', startXmasMusic);
-// Browsers require a real user gesture before audio with sound can start.
-document.addEventListener('pointerdown', startXmasMusic, { once:true, capture:true });
-document.addEventListener('keydown', startXmasMusic, { once:true, capture:true });
+
 
 function updateHolidayCountdown(){
   const now=new Date();
