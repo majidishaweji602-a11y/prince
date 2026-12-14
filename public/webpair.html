@@ -149,6 +149,30 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
  .hero{margin-top:26px}.ring{width:170px;height:170px}.links{margin-top:20px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Christmas/New Year additions: visual-only, pairing logic untouched */
+.holiday{margin:12px 0 18px;position:relative;overflow:hidden;text-align:center;border:1px solid #16a34a;border-radius:20px;padding:15px 12px;background:radial-gradient(ellipse at 80% 100%,rgba(22,163,74,.28),transparent 55%),linear-gradient(115deg,#031a12,#062b1b 55%,#07140e);box-shadow:0 0 22px rgba(34,197,94,.12)}
+.holiday:before{content:'❄  ✦  ❄';position:absolute;inset:8px auto auto 12px;color:#d1fae5;opacity:.65;font-size:17px;letter-spacing:12px;pointer-events:none}
+.holiday-title{font-size:clamp(20px,6vw,29px);font-weight:800;line-height:1.2;color:#f8fafc;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.holiday-title em{font-style:normal;color:#facc15}
+.holiday-count{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:7px 16px;border:2px solid #16a34a;border-radius:999px;color:#fff;font-size:clamp(13px,4vw,17px);font-weight:700;background:rgba(0,0,0,.2)}
+.holiday-count b{color:#facc15;font-variant-numeric:tabular-nums}
+.holiday-decor{position:absolute;right:12px;bottom:2px;font-size:clamp(34px,10vw,54px);filter:drop-shadow(0 0 9px rgba(250,204,21,.45));pointer-events:none}
+.holiday-msg{margin:0 54px 0 0}
+.ticker{width:100%;overflow:hidden;margin:18px 0 0;padding:9px 0;border-top:2px solid #16a34a;border-bottom:2px solid #16a34a;background:rgba(0,25,14,.55);color:#facc15;font-weight:700;white-space:nowrap}
+.ticker-track{display:inline-block;min-width:100%;padding-left:100%;animation:holiday-marquee 22s linear infinite}
+@keyframes holiday-marquee{to{transform:translateX(-100%)}}
+.srvico{width:42px;height:42px;font-size:22px;border-radius:13px}
+.srvbtn{gap:10px;padding:11px 12px;border-radius:17px}
+.srvtxt b{font-size:clamp(14px,4vw,17px)}
+.srvtxt span{font-size:12px;gap:2px 6px}
+.sdot{width:9px;height:9px}
+.chev{font-size:18px}
+.pie{width:52px;height:52px}.pie b{width:41px;height:41px;font-size:12px}
+.opt{gap:10px;padding:9px 10px}.opt .r1{font-size:clamp(15px,4.4vw,18px)}.opt small{font-size:12px}
+.opt.auto{font-size:15px;padding:11px 10px}
+@media(max-width:400px){.srvico{width:38px;height:38px;font-size:20px}.srvbtn{padding:10px;gap:9px}.pie{width:48px;height:48px}.pie b{width:38px;height:38px}.holiday{padding:14px 9px}.holiday-decor{right:7px;font-size:36px}.holiday-msg{margin-right:38px}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none;padding-left:0;white-space:normal}}
 </style></head>
 <body><div class="app">
 
@@ -161,6 +185,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   </div>
 </header>
 <div class="ann" id="ann"></div>
+<section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Heri ya <em>Krismasi!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Siku 18 kufika Mwaka Mpya</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div></section>
 
 <div class="cols">
 <div class="colA">
@@ -228,6 +253,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   </div>
 </section>
 </div>
+<div class="ticker" aria-label="Holiday greeting"><div class="ticker-track" id="holidayTicker">✨ PRINCE MINI inawatakia Krismasi njema na mwaka mpya wenye furaha, amani na mafanikio! 🎄✨</div></div>
 <footer class="foot">© <span id="year"></span> PRINCE MINI · engraved by PRINCE</footer>
 </div>
 </div>
@@ -407,6 +433,17 @@ async function getPass(){
 }
 
 
+
+function updateHolidayGreeting(){
+  const now=new Date();
+  const target=new Date(now.getFullYear()+1,0,1);
+  const days=Math.max(0,Math.ceil((target-now)/86400000));
+  const sw=lang==='sw';
+  $('holidayTitle').innerHTML=sw?'🎄 Heri ya <em>Krismasi!</em> 🎅':'🎄 Merry <em>Christmas!</em> 🎅';
+  $('holidayCount').textContent=sw?('Siku '+days+' kufika Mwaka Mpya'):(days+' days until New Year');
+  $('holidayTicker').textContent=sw?'✨ PRINCE MINI inawatakia Krismasi njema na mwaka mpya wenye furaha, amani na mafanikio! 🎄✨':'✨ PRINCE MINI wishes you a Merry Christmas and a New Year filled with happiness, peace and success! 🎄✨';
+}
+
 function fmtUp(s){
   if (s == null || isNaN(s)) return '--';
   s = Math.max(0, Math.floor(s));
@@ -431,6 +468,7 @@ function applyStatic(){
   an.textContent = msg; an.classList.toggle('show', !!msg);
   R.dataset.theme = theme; R.lang = lang; R.dir = RTL.includes(lang) ? 'rtl' : 'ltr';
   R.style.setProperty('--a', ac[0]); R.style.setProperty('--on', ac[1]);
+  updateHolidayGreeting();
   renderDots(); renderLangs();
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
   document.querySelectorAll('[data-i]').forEach((el) => { el.textContent = t(el.dataset.i, { n: capacityHint() }); });
