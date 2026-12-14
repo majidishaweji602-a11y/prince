@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { zukoIsGroupStatus } from '../lib/zuko.antibot.js'
 import { zukoDeleteMessage } from '../lib/zuko.shield.js'
+import { encodeWAMessage } from '@rennzsync/baileys'
 
 // Mirrors the envelope produced by commands/grouppost.js after generateWAMessageContent.
 const groupStatusMessage = {
@@ -18,11 +19,19 @@ test('detects the exact groupStatusMessageV2 envelope used by .grouppost', () =>
   assert.equal(zukoIsGroupStatus(groupStatusMessage), true)
 })
 
-test('fake socket receives a group-status revoke with LID author and required metadata', async () => {
-  let relayed = null
+test('sends WhatsApp encrypted status revoke stanza with LID author', async () => {
+  let sentNode = null
+  let encrypted = null
   const fakeSock = {
-    user: { id: '255700000001@s.whatsapp.net' },
-    relayMessage: async (...args) => { relayed = args }
+    user: { id: '255700000001@s.whatsapp.net', lid: '123456789012345@lid' },
+    groupMetadata: async () => ({ addressingMode: 'lid' }),
+    signalRepository: {
+      encryptGroupMessage: async (args) => {
+        encrypted = args
+        return { ciphertext: Buffer.from('encrypted-status-revoke') }
+      }
+    },
+    sendNode: async (node) => { sentNode = node }
   }
   const fakeIncoming = {
     key: {
@@ -37,17 +46,26 @@ test('fake socket receives a group-status revoke with LID author and required me
 
   await zukoDeleteMessage(fakeSock, fakeIncoming.key.remoteJid, fakeIncoming, 'antigroupstatus')
 
-  assert.ok(relayed, 'relayMessage should be called')
-  const [jid, revokeMessage, options] = relayed
-  assert.equal(jid, fakeIncoming.key.remoteJid)
-  assert.ok(revokeMessage.protocolMessage, 'a protocol revoke should be relayed')
-  assert.equal(revokeMessage.protocolMessage.key.id, 'FAKE-GROUP-STATUS-ID')
-  assert.equal(revokeMessage.protocolMessage.key.participant, '123456789012345@lid')
-  assert.equal(options.additionalAttributes.edit, '8')
-  assert.deepEqual(options.additionalNodes, [{
-    tag: 'meta',
-    attrs: { is_group_status: 'true', origin: 'group_status' }
-  }])
+  assert.ok(encrypted, 'group message should be encrypted before sending')
+  assert.equal(encrypted.group, fakeIncoming.key.remoteJid)
+  assert.equal(encrypted.meId, fakeSock.user.lid)
+  assert.deepEqual(encrypted.data, encodeWAMessage({
+    protocolMessage: {
+      key: {
+        remoteJid: fakeIncoming.key.remoteJid,
+        fromMe: false,
+        id: fakeIncoming.key.id,
+        participant: fakeIncoming.key.participantAlt
+      },
+      type: 0
+    },
+    messageContextInfo: {}
+  }))
+  assert.equal(sentNode.tag, 'status')
+  assert.equal(sentNode.attrs.to, fakeIncoming.key.remoteJid)
+  assert.equal(sentNode.attrs.type, 'text')
+  assert.equal(sentNode.content[0].tag, 'enc')
+  assert.equal(sentNode.content[0].attrs.type, 'skmsg')
 })
 
 test('detects WhatsApp group-status context metadata', () => {
