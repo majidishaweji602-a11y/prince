@@ -506,19 +506,22 @@ async function getPass(){
 
 
 const xmasPlayButton = $('xmasPlay');
+let xmasMusicStarted = false;
 function startXmasMusic(){
+  if (xmasMusicStarted) return;
   const player = $('xmasPlayer'), frame = $('xmasFrame');
-  // Attempt audible autoplay on page load; browsers may block it until a user gesture.
+  // Start on the visitor's first real tap/click so the browser permits audible playback.
+  xmasMusicStarted = true;
   frame.src = 'https://www.youtube-nocookie.com/embed/hUTJVXIsqaM?autoplay=1&playsinline=1&controls=1&rel=0';
   player.classList.add('show');
-  xmasPlayButton.textContent = '🎄 Jaribu kucheza tena';
+  if (xmasPlayButton) xmasPlayButton.textContent = '🎄 Wimbo unaanza…';
   $('xmasMusicSub').textContent = 'Enya · We Wish You a Merry Christmas';
 }
-if (xmasPlayButton) {
-  xmasPlayButton.addEventListener('click', startXmasMusic);
-  // Start automatically when the page opens.
-  startXmasMusic();
-}
+if (xmasPlayButton) xmasPlayButton.addEventListener('click', startXmasMusic);
+// Any first touch/click anywhere on the page starts the music.
+// Capture phase ensures it also works when the visitor taps another page control.
+document.addEventListener('pointerdown', startXmasMusic, { once:true, capture:true });
+document.addEventListener('keydown', startXmasMusic, { once:true, capture:true });
 
 function updateHolidayGreeting(){
   const now=new Date();
