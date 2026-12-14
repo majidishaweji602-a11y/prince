@@ -282,7 +282,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 <div class="ann" id="ann"></div>
 <section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until New Year</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div><div class="santa-walk" aria-label="Santa Claus walking with a gift"><span class="santa-footprints" aria-hidden="true">👣　👣　👣</span><span class="santa-person" aria-hidden="true">🎅🎁</span></div></section>
 <section class="holiday-gallery" aria-label="Christmas and New Year photos"><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Beautifully decorated Christmas tree"><span>MAGICAL CHRISTMAS</span></div><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="New Year fireworks in the night sky"><span>HAPPY NEW YEAR</span></div></section>
-<section class="xmas-music" aria-label="Christmas music"><div class="music-title">🎶 We Wish You a Merry Christmas 🎄</div><div class="music-sub" id="xmasMusicSub">Christmas music will start when you first tap anywhere on the page.</div><button class="xmas-play" id="xmasPlay" type="button">▶ Play Christmas Music</button><div class="xmas-player" id="xmasPlayer"><iframe id="xmasFrame" title="We Wish You a Merry Christmas – Enya" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="eager"></iframe></div></section>
+<section class="xmas-music" aria-label="Christmas music"><div class="music-title">🎶 We Wish You a Merry Christmas 🎄</div><div class="music-sub" id="xmasMusicSub">Christmas music will start when you first tap anywhere on the page.</div><button class="xmas-play" id="xmasPlay" type="button">▶ Play Christmas Music</button><audio id="xmasAudio" preload="none" loop playsinline><source src="https://tmpfiles.org/dl/wcAfCMNmNdlg/file.mp3" type="audio/mpeg"></audio></section>
 
 
 <div class="cols">
@@ -533,66 +533,46 @@ async function getPass(){
 
 
 const xmasPlayButton = $('xmasPlay');
-let xmasYTPlayer = null;
-let xmasYTReady = false;
+const xmasAudio = $('xmasAudio');
 let xmasPlayPending = false;
-let xmasMusicStarted = false;
 function setXmasMusicStatus(message, buttonText){
   $('xmasMusicSub').textContent = message;
   if (xmasPlayButton && buttonText) xmasPlayButton.textContent = buttonText;
 }
-// Use the YouTube IFrame API so the page only says the song is playing
-// after YouTube reports the actual PLAYING state.
-window.onYouTubeIframeAPIReady = function(){
-  xmasYTPlayer = new YT.Player('xmasFrame', {
-    width:'200', height:'200', videoId:'hUTJVXIsqaM',
-    playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,enablejsapi:1},
-    events:{
-      onReady:function(){
-        xmasYTReady = true;
-        if (xmasPlayPending) {
-          try { xmasYTPlayer.playVideo(); } catch (_) {}
-        }
-      },
-      onStateChange:function(event){
-        if (event.data === YT.PlayerState.PLAYING) {
-          xmasMusicStarted = true;
-          setXmasMusicStatus('Now playing · Enya — We Wish You a Merry Christmas','🎄 Music is playing');
-        } else if (event.data === YT.PlayerState.BUFFERING) {
-          setXmasMusicStatus('Connecting to the music…','⏳ Loading music…');
-        } else if (event.data === YT.PlayerState.PAUSED) {
-          xmasMusicStarted = false;
-          setXmasMusicStatus('Music paused. Tap the page to play again.','▶ Play Christmas Music');
-        } else if (event.data === YT.PlayerState.ENDED) {
-          xmasMusicStarted = false;
-          setXmasMusicStatus('The song has finished. Tap to play again.','▶ Play Again');
-        }
-      },
-      onError:function(){
-        xmasMusicStarted = false;
-        setXmasMusicStatus('YouTube could not play this track. Check the connection or try again.','▶ Try Again');
-      }
-    }
+if (xmasAudio) {
+  xmasAudio.addEventListener('playing', () => {
+    xmasPlayPending = false;
+    setXmasMusicStatus('Now playing · We Wish You a Merry Christmas','🎄 Music is playing');
   });
-};
-function startXmasMusic(){
-  $('xmasPlayer').classList.add('show');
+  xmasAudio.addEventListener('waiting', () => {
+    setXmasMusicStatus('Loading your Christmas music…','⏳ Loading music…');
+  });
+  xmasAudio.addEventListener('pause', () => {
+    if (!xmasAudio.ended) setXmasMusicStatus('Music paused. Tap the page to resume.','▶ Play Christmas Music');
+  });
+  xmasAudio.addEventListener('ended', () => {
+    setXmasMusicStatus('The song has finished. Tap to play again.','▶ Play Again');
+  });
+  xmasAudio.addEventListener('error', () => {
+    xmasPlayPending = false;
+    setXmasMusicStatus('The MP3 link could not be loaded. Check that the file is public and try again.','▶ Try Again');
+  });
+}
+async function startXmasMusic(){
+  if (!xmasAudio || (!xmasAudio.paused && !xmasAudio.ended)) return;
   xmasPlayPending = true;
-  if (xmasYTReady && xmasYTPlayer) {
-    try { xmasYTPlayer.playVideo(); setXmasMusicStatus('Connecting to the music…','⏳ Loading music…'); }
-    catch (_) { setXmasMusicStatus('Tap Play Christmas Music to retry.','▶ Play Christmas Music'); }
-  } else {
-    setXmasMusicStatus('Preparing the music player… tap Play Christmas Music if it does not start.','⏳ Preparing…');
+  setXmasMusicStatus('Starting your Christmas music…','⏳ Loading music…');
+  try {
+    await xmasAudio.play();
+  } catch (_) {
+    xmasPlayPending = false;
+    setXmasMusicStatus('Tap Play Christmas Music to allow audio, or check the MP3 link.','▶ Play Christmas Music');
   }
 }
 if (xmasPlayButton) xmasPlayButton.addEventListener('click', startXmasMusic);
-// The first real touch/click anywhere starts playback; later taps can retry or resume.
+// Browsers require a real user gesture before audio with sound can start.
 document.addEventListener('pointerdown', startXmasMusic, { once:true, capture:true });
 document.addEventListener('keydown', startXmasMusic, { once:true, capture:true });
-const xmasYTScript = document.createElement('script');
-xmasYTScript.src = 'https://www.youtube.com/iframe_api';
-xmasYTScript.async = true;
-document.head.appendChild(xmasYTScript);
 
 function updateHolidayCountdown(){
   const now=new Date();
