@@ -56,7 +56,9 @@ async function downloadFromMessage(sock, message, info) {
   zukoLog.info(`[vv-debug] full-message attempt ${flags}`)
   const context = {
     logger: { info: () => {}, warn: () => {}, error: () => {} },
-    reuploadRequest: (original) => sock.updateMediaMessage(original)
+    reuploadRequest: typeof sock.updateMediaMessage === 'function'
+      ? (original) => sock.updateMediaMessage(original)
+      : undefined
   }
 
   try {
@@ -68,7 +70,6 @@ async function downloadFromMessage(sock, message, info) {
     // Some View Once deliveries contain mediaKey/directPath but no CDN URL.
     // Baileys' normal downloader cannot start in that state, so request the
     // original message again explicitly, then download the refreshed message.
-    const media = info?.content
     if (
       !media?.url &&
       !media?.thumbnailDirectPath &&
