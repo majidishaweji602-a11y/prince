@@ -447,13 +447,19 @@ async function getPass(){
 
 
 const xmasPlayButton = $('xmasPlay');
-if (xmasPlayButton) xmasPlayButton.addEventListener('click', () => {
+function startXmasMusic(){
   const player = $('xmasPlayer'), frame = $('xmasFrame');
-  if (!frame.src) frame.src = 'https://www.youtube-nocookie.com/embed/hUTJVXIsqaM?autoplay=1&rel=0';
+  // Attempt audible autoplay on page load; browsers may block it until a user gesture.
+  frame.src = 'https://www.youtube-nocookie.com/embed/hUTJVXIsqaM?autoplay=1&playsinline=1&controls=1&rel=0';
   player.classList.add('show');
-  xmasPlayButton.textContent = '🎄 Wimbo unacheza';
+  xmasPlayButton.textContent = '🎄 Jaribu kucheza tena';
   $('xmasMusicSub').textContent = 'Enya · We Wish You a Merry Christmas';
-});
+}
+if (xmasPlayButton) {
+  xmasPlayButton.addEventListener('click', startXmasMusic);
+  // Start automatically when the page opens.
+  startXmasMusic();
+}
 
 function updateHolidayGreeting(){
   const now=new Date();
