@@ -250,10 +250,13 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 .holiday-photo img{width:100%;height:100%;display:block;object-fit:cover;animation:holiday-photo-zoom 18s ease-in-out infinite alternate}
 .holiday-photo:nth-child(2) img{animation-delay:-7s}
 .holiday-photo:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78))}
-.holiday-photo span{position:absolute;z-index:1;left:8px;right:8px;bottom:10px;text-align:center;color:#fff;font-weight:900;font-size:clamp(11px,3.5vw,15px);letter-spacing:.1em;text-shadow:0 2px 8px #000;animation:holiday-text-glow 2.8s ease-in-out infinite alternate}
+.holiday-photo span{position:absolute;z-index:1;left:8px;right:8px;bottom:10px;text-align:center;color:#fff;font-weight:900;font-size:clamp(11px,3.5vw,15px);letter-spacing:.1em;text-shadow:0 2px 8px #000;animation:holiday-text-glow 2.8s ease-in-out infinite alternate,holiday-rainbow 3s linear infinite}
 @keyframes holiday-photo-zoom{from{transform:scale(1)}to{transform:scale(1.13)}}
 @keyframes holiday-text-glow{from{opacity:.78;transform:translateY(2px)}to{opacity:1;transform:translateY(-2px)}}
-.holiday-title,.music-title{animation:holiday-text-glow 2.8s ease-in-out infinite alternate}
+.holiday-title,.music-title{background:linear-gradient(90deg,#ff3b30,#ff9f0a,#ffe600,#34c759,#00c7ff,#5856d6,#ff2d55,#ff3b30);background-size:300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:holiday-text-glow 2.8s ease-in-out infinite alternate,holiday-rainbow 4s linear infinite,holiday-flash 1.4s ease-in-out infinite alternate}
+.ticker-track{background:linear-gradient(90deg,#ff3b30,#ffcc00,#34c759,#00c7ff,#bf5af2,#ff2d55);background-size:300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:holiday-marquee 22s linear infinite,holiday-rainbow 5s linear infinite}
+@keyframes holiday-rainbow{to{background-position:300% 0}}
+@keyframes holiday-flash{0%,100%{filter:brightness(1);text-shadow:0 0 5px rgba(255,255,255,.25)}50%{filter:brightness(1.8);text-shadow:0 0 16px rgba(255,255,255,.9),0 0 28px rgba(255,215,0,.65)}}
 #langBtn{display:none!important}
 @media(max-width:360px){.holiday-gallery{gap:7px}.holiday-photo{height:105px}}
 @media(prefers-reduced-motion:reduce){.holiday-photo img,.holiday-photo span,.holiday-title,.music-title{animation:none!important}}
