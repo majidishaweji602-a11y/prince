@@ -232,6 +232,15 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   .srvico{width:42px;height:42px}
   .sec[data-i="selectServer"]{margin-top:17px}
 }
+
+/* Hide the visible video rectangle; retain the embedded audio playback */
+.xmas-player.show{
+  display:block;position:absolute;width:1px;height:1px;min-width:1px;min-height:1px;
+  overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);
+  white-space:nowrap;border:0;padding:0;margin:-1px;opacity:.001;
+  pointer-events:none;aspect-ratio:auto
+}
+.xmas-player iframe{width:1px;height:1px}
 </style></head>
 <body><div class="app">
 
