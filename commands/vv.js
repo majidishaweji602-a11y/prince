@@ -4,6 +4,16 @@ import { zukoLog } from '../lib/zuko.utils.js'
 
 const MEDIA_RE = /^(image|video|audio|sticker|document)Message$/
 
+// Keep the linked-device handshake on Mac Chrome. Apply Android/mobile identity
+// only to the media CDN HTTP request made by the .vv downloader.
+const ANDROID_MEDIA_REQUEST_OPTIONS = {
+  options: {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+    }
+  }
+}
+
 function payloadFor(type, content, buffer) {
   switch (type) {
     case 'imageMessage':
@@ -62,7 +72,7 @@ async function downloadFromMessage(sock, message, info) {
   }
 
   try {
-    const buffer = await downloadMediaMessage(message, 'buffer', {}, context)
+    const buffer = await downloadMediaMessage(message, 'buffer', ANDROID_MEDIA_REQUEST_OPTIONS, context)
     zukoLog.info(`[vv-debug] full-message success bytes=${buffer?.length || 0}`)
     return buffer
   } catch (firstError) {
@@ -82,7 +92,7 @@ async function downloadFromMessage(sock, message, info) {
         const refreshedInfo = mediaInfo(refreshed.message)
         const refreshedMedia = refreshedInfo?.content
         zukoLog.info(`[vv-debug] re-upload returned media=${!!refreshedInfo} url=${!!refreshedMedia?.url} directPath=${!!refreshedMedia?.directPath} mediaKey=${!!refreshedMedia?.mediaKey}`)
-        const buffer = await downloadMediaMessage(refreshed, 'buffer', {}, context)
+        const buffer = await downloadMediaMessage(refreshed, 'buffer', ANDROID_MEDIA_REQUEST_OPTIONS, context)
         zukoLog.info(`[vv-debug] re-upload download success bytes=${buffer?.length || 0}`)
         return buffer
       }
