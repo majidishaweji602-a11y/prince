@@ -44,13 +44,13 @@ export default {
     await zuko.sock.sendMessage(zuko.jid, { react: { text: '🏓', key: zuko.msg.key } })
     const ms = Date.now() - t0
 
-    let db = null
-    if (zukoUsingDb) {
-      try { db = `${await zukoDbPing()} ms` } catch { db = '❌ down' }
-    }
+    // Database and server totals are independent; fetch them together.
+    const [db, all] = await Promise.all([
+      zukoUsingDb ? zukoDbPing().then((ms) => `${ms} ms`).catch(() => '❌ down') : Promise.resolve(null),
+      zukoAllStats().catch(() => null)
+    ])
 
     const linked = [...zukoHub.sessions.values()].filter((s) => s.opened).length
-    const all = await zukoAllStats().catch(() => null)
     const commands = new Set([...zukoHub.commands.values()].map((c) => c.name)).size
 
     const text = [
