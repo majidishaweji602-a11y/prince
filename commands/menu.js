@@ -192,15 +192,9 @@ export default {
       `   ${g1} *${zukoFont(BOT_NAME)}* ${g1}`
     ].join('\n')
 
-    // Namba ya owner kwa batani ya HELP (wa.me), au link maalum kupitia HELP_URL
-    const ownerNum = String(zukoCfg.owners?.[0] || zuko.session?.number || '').replace(/\D/g, '')
-    const helpUrl = process.env.HELP_URL || zukoCfg.helpUrl || (ownerNum ? `https://wa.me/${ownerNum}` : null)
-
-    // Buttons fupi na nadhifu: Official Website, Channel, Help, Connect Bot
+    // Buttons: Official Website, Connect Bot, Language
     const buttons = [
       { url: 'https://princeminibot-site.vercel.app/', text: '🌐 Official Website' },
-      { url: zukoCfg.channelUrl, text: 'Channel' },
-      helpUrl ? { url: helpUrl, text: 'Help' } : { id: `${prefix}owner`, text: 'Help' },
       { id: `${prefix}connect`, text: 'Connect Bot' },
       { id: `${prefix}language`, text: '🌐 Language' }
     ]
