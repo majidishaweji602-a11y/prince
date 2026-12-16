@@ -8,8 +8,8 @@ const OWNER_NUMBER = '255695415218'
 
 export const zukoCfg = {
   botName: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸',
-  engraved: 'ⓅⓇⒾⓃⒸⒺ',
-  footer: '𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸 • engraved by ⓅⓇⒾⓃⒸⒺ',
+  engraved: '',
+  footer: '',
   owner: normalizeOwnerNumber(OWNER_NUMBER),
   owners: [normalizeOwnerNumber(OWNER_NUMBER)],
   prefixes: ['.', '!', '#', '/'],
