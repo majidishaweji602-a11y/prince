@@ -12,7 +12,7 @@ import { zukoLooksLikeBot, zukoIsOwnSession, zukoIsGroupStatus } from '../lib/zu
 import { zukoStatusPoster } from '../lib/zuko.status.js'
 import { zukoPresenceOnMessage } from '../lib/zuko.presence.js'
 import { antibugScan } from '../commands/antibug.js'
-import { zukoChatbot } from '../lib/zuko.chatbot.js'
+import { zukoChatbot, zukoTranslateText } from '../lib/zuko.chatbot.js'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -537,6 +537,7 @@ export async function zukoHandle(session, upsert) {
       const sender = msg.key.participant || (msg.key.fromMe ? sock.user?.id : jid)
 
       // ── the "zuko" context every command receives ──
+      const languageCode = zukoGet(session.number, `language:${zukoNumber(sender)}`, 'auto')
       const zuko = {
         sock,                        // zuko.sock → the live socket
         session,
@@ -555,9 +556,9 @@ export async function zukoHandle(session, upsert) {
         isOwner: !!msg.key.fromMe || [session.number, ...zukoCfg.owners, ...zukoGet(session.number, 'sudo', [])].includes(zukoNumber(sender)),
         isAdmin: false, // is the sender a group admin (owner/sudo count as admin) — filled in below for groups
         mode: zukoGet(session.number, 'mode', 'public'),
-        reply: (text) => sock.sendMessage(jid, { text }, { quoted: msg }),
+        reply: async (text) => sock.sendMessage(jid, { text: await zukoTranslateText(text, languageCode) }, { quoted: msg }),
         react: (emoji) => sock.sendMessage(jid, { react: { text: emoji, key: msg.key } }),
-        buttons: (opts) => zukoSendButtons(zuko, opts)
+        buttons: async (opts) => zukoSendButtons(zuko, { ...opts, text: await zukoTranslateText(opts?.text, languageCode) })
       }
 
       if (zuko.mode === 'private' && !zuko.isOwner) continue

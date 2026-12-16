@@ -153,6 +153,15 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 
 /* Christmas/New Year additions: visual-only, pairing logic untouched */
 .holiday{margin:12px 0 18px;position:relative;overflow:hidden;text-align:center;border:1px solid #16a34a;border-radius:20px;padding:15px 12px;background:radial-gradient(ellipse at 80% 100%,rgba(22,163,74,.28),transparent 55%),linear-gradient(115deg,#031a12,#062b1b 55%,#07140e);box-shadow:0 0 22px rgba(34,197,94,.12)}
+.holiday{border:2px solid #16a34a;box-shadow:0 0 0 2px rgba(250,204,21,.12),0 0 24px rgba(34,197,94,.28),inset 0 0 20px rgba(34,197,94,.12)}
+.holiday-lights{position:absolute;z-index:3;inset:0 0 auto;height:13px;pointer-events:none;background:radial-gradient(circle at 8px 6px,#fff7ad 0 3px,transparent 4px),radial-gradient(circle at 28px 6px,#fb7185 0 3px,transparent 4px),radial-gradient(circle at 48px 6px,#60a5fa 0 3px,transparent 4px),radial-gradient(circle at 68px 6px,#4ade80 0 3px,transparent 4px);background-size:80px 13px;filter:drop-shadow(0 0 4px #facc15);animation:christmas-lights 1s steps(2,end) infinite alternate}
+@keyframes christmas-lights{0%{opacity:.48;filter:brightness(.75) drop-shadow(0 0 2px #facc15)}100%{opacity:1;filter:brightness(1.5) drop-shadow(0 0 7px #facc15)}}
+.holiday-title{animation:christmas-title-glow 1.8s ease-in-out infinite alternate}
+@keyframes christmas-title-glow{from{filter:drop-shadow(0 0 2px rgba(250,204,21,.35))}to{filter:drop-shadow(0 0 12px rgba(250,204,21,.95))}}
+.cross-walk{height:34px;position:relative;overflow:hidden;margin:8px 0 0;border-top:1px solid rgba(250,204,21,.22);border-bottom:1px solid rgba(250,204,21,.22);background:linear-gradient(90deg,rgba(255,255,255,.02),rgba(250,204,21,.08),rgba(255,255,255,.02))}
+.cross-walk span{position:absolute;left:-30px;top:0;font-size:25px;line-height:32px;color:#fff7ad;text-shadow:0 0 7px #facc15,0 0 16px #facc15;animation:cross-travel 8s linear infinite}
+@keyframes cross-travel{from{left:-30px}to{left:calc(100% + 30px)}}
+
 .holiday:before{content:'❄  ✦  ❄';position:absolute;inset:8px auto auto 12px;color:#d1fae5;opacity:.65;font-size:17px;letter-spacing:12px;pointer-events:none}
 .holiday-title{font-size:clamp(20px,6vw,29px);font-weight:800;line-height:1.2;color:#f8fafc;text-shadow:0 2px 12px rgba(0,0,0,.4)}
 .holiday-title em{font-style:normal;color:#facc15}
@@ -272,7 +281,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
   </div>
 </header>
 <div class="ann" id="ann"></div>
-<section class="holiday" aria-label="Christmas and New Year greeting"><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until New Year</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div><div class="santa-walk" aria-label="Santa Claus walking with a gift"><span class="santa-footprints" aria-hidden="true">👣　👣　👣</span><span class="santa-person" aria-hidden="true">🎅🎁</span></div></section>
+<section class="holiday" aria-label="Christmas greeting"><div class="holiday-lights" aria-hidden="true"></div><div class="holiday-msg"><div class="holiday-title" id="holidayTitle">🎄 Merry <em>Christmas!</em> 🎅</div><div class="holiday-count">📅 <span id="holidayCount">Days until Christmas</span></div></div><div class="holiday-decor" aria-hidden="true">🎄🎁</div><div class="cross-walk" aria-label="Animated Christian cross"><span aria-hidden="true">✝️</span></div><div class="santa-walk" aria-label="Santa Claus walking with a gift"><span class="santa-footprints" aria-hidden="true">👣　👣　👣</span><span class="santa-person" aria-hidden="true">🎅🎁</span></div></section>
 <section class="holiday-gallery" aria-label="Christmas and New Year photos"><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Beautifully decorated Christmas tree"><span>MAGICAL CHRISTMAS</span></div><div class="holiday-photo"><img src="https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="New Year fireworks in the night sky"><span>HAPPY NEW YEAR</span></div></section>
 
 
@@ -528,12 +537,13 @@ async function getPass(){
 
 function updateHolidayCountdown(){
   const now=new Date();
-  const target=new Date(now.getFullYear()+1,0,1);
+  const target=new Date(now.getFullYear(),11,25);
+  if(now>=target) target.setFullYear(target.getFullYear()+1);
   let left=Math.max(0,Math.floor((target-now)/1000));
   const days=Math.floor(left/86400); left%=86400;
   const hours=Math.floor(left/3600); left%=3600;
   const minutes=Math.floor(left/60); const seconds=left%60;
-  $('holidayCount').textContent=days+' days · '+String(hours).padStart(2,'0')+'h '+String(minutes).padStart(2,'0')+'m '+String(seconds).padStart(2,'0')+'s until New Year';
+  $('holidayCount').textContent=days+' days · '+String(hours).padStart(2,'0')+'h '+String(minutes).padStart(2,'0')+'m '+String(seconds).padStart(2,'0')+'s until Christmas';
 }
 let holidayCountdownTimer=null;
 function updateHolidayGreeting(){

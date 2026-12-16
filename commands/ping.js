@@ -1,4 +1,4 @@
-// ⟦ZUKO⟧ .ping
+// ⟦ZUKO⟧ .ping — PRINCE MINI SYSTEM MONITOR
 import fs from 'node:fs'
 import os from 'node:os'
 import { zukoHub } from '../core/zuko.hub.js'
@@ -7,12 +7,16 @@ import { zukoUptime, zukoBytes } from '../lib/zuko.utils.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAllStats } from '../lib/zuko.servers.js'
 
-const dot = (ms) => (ms < 300 ? '🟢' : ms < 700 ? '🟡' : ms < 1500 ? '🟠' : '🔴')
+const dot = (ms) => (ms == null ? '⚪' : ms < 300 ? '🟢' : ms < 700 ? '🟡' : ms < 1500 ? '🟠' : '🔴')
+const ramState = (percent) => percent >= 90 ? '🔴 HIGH' : percent >= 75 ? '🟡 WATCH' : '🟢 NORMAL'
+const deliveryDot = (ms) => (ms == null ? '⚪' : ms < 500 ? '🟢' : ms < 1200 ? '🟡' : ms < 2500 ? '🟠' : '🔴')
+const meter = (percent) => {
+  const filled = Math.max(0, Math.min(10, Math.round(percent / 10)))
+  return '▰'.repeat(filled) + '▱'.repeat(10 - filled)
+}
+const line = '━━━━━━━━━━━━━━━━━━━━━━'
 
-// Real WhatsApp logo — hosted URL, works with the new readThumb resolver
-const WHATSAPP_THUMB = 'https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg'
-
-// Containers (Railway) report the whole host's RAM; prefer the container's own limit.
+// Containers report the whole host's RAM; prefer the container's own limit.
 function memLimit() {
   for (const f of ['/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes']) {
     try {
@@ -23,7 +27,7 @@ function memLimit() {
   return os.totalmem()
 }
 
-// WhatsApp timestamps arrive as numbers or protobuf Long objects
+// WhatsApp timestamps arrive as numbers or protobuf Long objects.
 function sentAt(ts) {
   const n = typeof ts === 'object' && ts ? (ts.toNumber?.() ?? Number(ts)) : Number(ts)
   return Number.isFinite(n) && n > 0 ? n * 1000 : null
@@ -34,60 +38,77 @@ export default {
   aliases: ['p'],
   desc: 'Bot speed and server status',
   async run(zuko) {
-    // how long the incoming command took to reach the bot
     const sent = sentAt(zuko.msg.messageTimestamp)
     const age = sent ? Date.now() - sent : null
-    const delivery = age !== null && age >= 0 && age < 60_000 ? `${age} ms` : '—'
+    const validAge = age !== null && age >= 0 && age < 60_000 ? age : null
+    const delivery = validAge !== null ? `${validAge} ms` : '—'
 
-    // time a real round trip to WhatsApp with a silent reaction
     const t0 = Date.now()
-    await zuko.sock.sendMessage(zuko.jid, { react: { text: '🏓', key: zuko.msg.key } })
-    const ms = Date.now() - t0
+    let ms = null
+    try {
+      await zuko.sock.sendMessage(zuko.jid, { react: { text: '🏓', key: zuko.msg.key } })
+      ms = Date.now() - t0
+    } catch { /* Keep diagnostics available if the reaction fails. */ }
 
-    let db = null
-    if (zukoUsingDb) {
-      try { db = `${await zukoDbPing()} ms` } catch { db = '❌ down' }
-    }
+    const [db, all] = await Promise.all([
+      zukoUsingDb ? zukoDbPing().then((value) => `${value} ms`).catch(() => 'DOWN') : Promise.resolve(null),
+      zukoAllStats().catch(() => null)
+    ])
 
     const linked = [...zukoHub.sessions.values()].filter((s) => s.opened).length
-    const all = await zukoAllStats().catch(() => null)
     const commands = new Set([...zukoHub.commands.values()].map((c) => c.name)).size
+    const ramUsed = process.memoryUsage().rss
+    const ramMax = memLimit()
+    const ramPercent = ramMax > 0 ? Math.round(ramUsed / ramMax * 100) : 0
+    const ramLabel = `${zukoBytes(ramUsed)} / ${zukoBytes(ramMax)}`
 
     const text = [
-      '╭━━━━━━━━━━━━━━━━━━━━╮',
-      '┃  🏓 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸  •  PONG*',
-      '╰━━━━━━━━━━━━━━━━━━━━╯',
+      '╭━━━━━━━━━━━━━━━━━━━━━━━━╮',
+      '┃   🏓 *PRINCE MINI • PONG*',
+      '┃   _LIVE SYSTEM DIAGNOSTICS_',
+      '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭──❖ ⚡ *SPEED*',
-      `│ ◈ Latency  » *${ms} ms* ${dot(ms)}`,
-      `│ ◈ Delivery » *${delivery}*`,
-      ...(db ? [`│ ◈ Database » *${db}*`] : []),
-      '╰───────────────❖',
+      '┌─ ⚡ *PERFORMANCE*',
+      `│ WhatsApp       *${ms == null ? 'N/A' : ms + ' ms'}*  ${dot(ms)}`,
+      `│ Message delay *${delivery}*  ${deliveryDot(validAge)}`,
+      ...(db !== null ? [`│ Database       *${db}*  ${db === 'DOWN' ? '🔴' : Number.parseInt(db, 10) < 200 ? '🟢' : '🟡'}`] : []),
+      '└────────────────────────',
       '',
-      '╭──❖ 🖥️ *SERVER*',
-      `│ ◈ Uptime » *${zukoUptime(process.uptime())}*`,
-      `│ ◈ RAM    » *${zukoBytes(process.memoryUsage().rss)}* / ${zukoBytes(memLimit())}`,
-      `│ ◈ Node   » *${process.version}*`,
-      '╰───────────────❖',
+      '┌─ 🖥️ *SERVER HEALTH*',
+      `│ Memory  *${ramPercent}%*  ${ramState(ramPercent)}`,
+      `│ ${meter(ramPercent)}`,
+      `│ ${ramLabel}`,
+      `│ Uptime  *${zukoUptime(process.uptime())}*`,
+      `│ Runtime *Node ${process.version}*`,
+      '└────────────────────────',
       '',
-      '╭──❖ 👥 *PEOPLE CONNECTED*',
+      '┌─ 🌐 *BOT NETWORK*',
       ...(all
-        ? [`│ ◈ Total  » *${all.total}* people`, `│ ◈ Online » *${all.online}* now`, `│ ◈ Servers » *${all.reachable}/${all.count}*`]
-        : [`│ ◈ This server » *${linked}* online`]),
-      '╰───────────────❖',
+        ? [`│ Users          *${all.total}*`, `│ Online         *${all.online}*`, `│ Public servers *${all.reachable}/${all.count}*`]
+        : [`│ Linked here    *${linked}*`]),
+      '└────────────────────────',
       '',
-      `✦ *${linked}* accounts here  ✦  *${commands}* commands`
+      `✦ *${linked}* linked on this server  •  *${commands}* commands`,
+      line,
+      '_PRINCE MINI  |  POWERED FOR PERFORMANCE_'
     ].join('\n')
 
-    await zuko.buttons({
-      image: WHATSAPP_THUMB,
-      header: {
-        title: 'WhatsApp',
-        subtitle: 'Ping · Pong',
-        thumb: WHATSAPP_THUMB
-      },
-      text,
-      buttons: [{ url: zukoCfg.channelUrl, text: '📢 VIEW CHANNEL' }]
-    })
+    const websiteLine = `🌐 *OFFICIAL BOT WEBSITE*\n${website}`
+    const report = `${text}\n\n${websiteLine}`
+    try {
+      if (zukoCfg.menuImage && fs.existsSync(zukoCfg.menuImage)) {
+        await zuko.sock.sendMessage(zuko.jid, {
+          image: fs.readFileSync(zukoCfg.menuImage),
+          caption: report
+        }, { quoted: zuko.msg })
+      } else {
+        await zuko.sock.sendMessage(zuko.jid, { text: report }, { quoted: zuko.msg })
+      }
+    } catch (e) {
+      console.warn('[ping] image delivery failed; sending text fallback:', e?.message || e)
+      await zuko.reply(report)
+    }
   }
 }
+
+const website = 'https://princeminibot-site.vercel.app/'
