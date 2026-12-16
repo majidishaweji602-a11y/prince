@@ -1,4 +1,4 @@
-// ⟦ZUKO⟧ .ping
+// ⟦ZUKO⟧ .ping — PRINCE MINI SYSTEM MONITOR
 import fs from 'node:fs'
 import os from 'node:os'
 import { zukoHub } from '../core/zuko.hub.js'
@@ -10,11 +10,13 @@ import { zukoAllStats } from '../lib/zuko.servers.js'
 const dot = (ms) => (ms == null ? '⚪' : ms < 300 ? '🟢' : ms < 700 ? '🟡' : ms < 1500 ? '🟠' : '🔴')
 const ramState = (percent) => percent >= 90 ? '🔴 HIGH' : percent >= 75 ? '🟡 WATCH' : '🟢 NORMAL'
 const deliveryDot = (ms) => (ms == null ? '⚪' : ms < 500 ? '🟢' : ms < 1200 ? '🟡' : ms < 2500 ? '🟠' : '🔴')
+const meter = (percent) => {
+  const filled = Math.max(0, Math.min(10, Math.round(percent / 10)))
+  return '▰'.repeat(filled) + '▱'.repeat(10 - filled)
+}
+const line = '━━━━━━━━━━━━━━━━━━━━━━'
 
-// Real WhatsApp logo — hosted URL, works with the new readThumb resolver
-const WHATSAPP_THUMB = 'https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg'
-
-// Containers (Railway) report the whole host's RAM; prefer the container's own limit.
+// Containers report the whole host's RAM; prefer the container's own limit.
 function memLimit() {
   for (const f of ['/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes']) {
     try {
@@ -25,7 +27,7 @@ function memLimit() {
   return os.totalmem()
 }
 
-// WhatsApp timestamps arrive as numbers or protobuf Long objects
+// WhatsApp timestamps arrive as numbers or protobuf Long objects.
 function sentAt(ts) {
   const n = typeof ts === 'object' && ts ? (ts.toNumber?.() ?? Number(ts)) : Number(ts)
   return Number.isFinite(n) && n > 0 ? n * 1000 : null
@@ -36,23 +38,20 @@ export default {
   aliases: ['p'],
   desc: 'Bot speed and server status',
   async run(zuko) {
-    // how long the incoming command took to reach the bot
     const sent = sentAt(zuko.msg.messageTimestamp)
     const age = sent ? Date.now() - sent : null
     const validAge = age !== null && age >= 0 && age < 60_000 ? age : null
     const delivery = validAge !== null ? `${validAge} ms` : '—'
 
-    // time a real round trip to WhatsApp with a silent reaction
     const t0 = Date.now()
     let ms = null
     try {
       await zuko.sock.sendMessage(zuko.jid, { react: { text: '🏓', key: zuko.msg.key } })
       ms = Date.now() - t0
-    } catch { /* still return the diagnostic card if the reaction fails */ }
+    } catch { /* Keep diagnostics available if the reaction fails. */ }
 
-    // Database and server totals are independent; fetch them together.
     const [db, all] = await Promise.all([
-      zukoUsingDb ? zukoDbPing().then((ms) => `${ms} ms`).catch(() => '❌ down') : Promise.resolve(null),
+      zukoUsingDb ? zukoDbPing().then((value) => `${value} ms`).catch(() => 'DOWN') : Promise.resolve(null),
       zukoAllStats().catch(() => null)
     ])
 
@@ -61,43 +60,48 @@ export default {
     const ramUsed = process.memoryUsage().rss
     const ramMax = memLimit()
     const ramPercent = ramMax > 0 ? Math.round(ramUsed / ramMax * 100) : 0
-    const ramLabel = `${zukoBytes(ramUsed)} / ${zukoBytes(ramMax)} (${ramPercent}%) ${ramState(ramPercent)}`
+    const ramLabel = `${zukoBytes(ramUsed)} / ${zukoBytes(ramMax)}`
 
     const text = [
-      '╭━━━━━━━━━━━━━━━━━━━━━━╮',
+      '╭━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '┃   🏓 *PRINCE MINI • PONG*',
-      '╰━━━━━━━━━━━━━━━━━━━━━━╯',
+      '┃   _LIVE SYSTEM DIAGNOSTICS_',
+      '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭─ ⚡ *SPEED CHECK*',
-      `│ WhatsApp » *${ms == null ? 'N/A' : ms + ' ms'}* ${dot(ms)}`,
-      `│ Delivery » *${delivery}* ${deliveryDot(validAge)}`,
-      ...(db ? [`│ Database » *${db}* ${db === '❌ down' ? '🔴' : Number.parseInt(db, 10) < 200 ? '🟢' : '🟡'}`] : []),
-      '╰────────────────────',
+      '┌─ ⚡ *PERFORMANCE*',
+      `│ WhatsApp       *${ms == null ? 'N/A' : ms + ' ms'}*  ${dot(ms)}`,
+      `│ Message delay *${delivery}*  ${deliveryDot(validAge)}`,
+      ...(db !== null ? [`│ Database       *${db}*  ${db === 'DOWN' ? '🔴' : Number.parseInt(db, 10) < 200 ? '🟢' : '🟡'}`] : []),
+      '└────────────────────────',
       '',
-      '╭─ 🖥️ *SERVER HEALTH*',
-      `│ Uptime » *${zukoUptime(process.uptime())}*`,
-      `│ RAM » *${ramLabel}*`,
-      `│ Runtime » *Node ${process.version}*`,
-      '╰────────────────────',
+      '┌─ 🖥️ *SERVER HEALTH*',
+      `│ Memory  *${ramPercent}%*  ${ramState(ramPercent)}`,
+      `│ ${meter(ramPercent)}`,
+      `│ ${ramLabel}`,
+      `│ Uptime  *${zukoUptime(process.uptime())}*`,
+      `│ Runtime *Node ${process.version}*`,
+      '└────────────────────────',
       '',
-      '╭─ 👥 *BOT NETWORK*',
+      '┌─ 🌐 *BOT NETWORK*',
       ...(all
-        ? [`│ Users » *${all.total}* total`, `│ Online » *${all.online}* now`, `│ Public servers » *${all.reachable}/${all.count}* online`]
-        : [`│ This server » *${linked}* online`]),
-      '╰────────────────────',
+        ? [`│ Users          *${all.total}*`, `│ Online         *${all.online}*`, `│ Public servers *${all.reachable}/${all.count}*`]
+        : [`│ Linked here    *${linked}*`]),
+      '└────────────────────────',
       '',
-      `✦ *${linked}* linked here  •  *${commands}* commands`
+      `✦ *${linked}* linked on this server  •  *${commands}* commands`,
+      line,
+      '_PRINCE MINI  |  POWERED FOR PERFORMANCE_'
     ].join('\n')
 
     await zuko.buttons({
-      image: WHATSAPP_THUMB,
+      image: zukoCfg.menuImage,
       header: {
-        title: 'WhatsApp',
-        subtitle: 'Ping · Pong',
-        thumb: WHATSAPP_THUMB
+        title: 'PRINCE MINI',
+        subtitle: 'Live System Monitor',
+        thumb: zukoCfg.menuThumb
       },
       text,
-      buttons: [{ id: `${zuko.prefix || '.'}menu`, text: '🔙 BACK' }]
+      buttons: [{ id: `${zuko.prefix || '.'}menu`, text: '🔙 BACK TO MENU' }]
     })
   }
 }
