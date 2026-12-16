@@ -141,6 +141,34 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 .cf .st{margin:10px 0 0;font-size:14px;min-height:20px;color:var(--mut)}
 .cf .st.ok{color:var(--g)}.cf .st.err{color:var(--bad)}
 
+
+/* PRINCE public widgets */
+.prince-tools h3{font-family:Michroma,Outfit,sans-serif;font-size:clamp(17px,5vw,22px);letter-spacing:.02em}
+.tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.tool-stat{min-width:0;border:1px solid var(--line);background:var(--how);border-radius:14px;padding:11px}
+.tool-stat small{display:block;color:var(--mut);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.tool-stat b{display:block;color:var(--g);font-size:clamp(17px,4.8vw,23px);overflow-wrap:anywhere}
+.node-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.node-item{display:flex;align-items:center;gap:8px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--how);font-size:13px}
+.node-item .node-dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+.node-item.online .node-dot{background:var(--g);box-shadow:0 0 8px var(--g)}
+.node-item.offline .node-dot{background:var(--bad)}
+.node-item .node-name{font-weight:700;flex:1;min-width:0}
+.node-item .node-state{color:var(--mut);font-size:11px}
+.command-search{font:500 15px Outfit,sans-serif!important;padding:12px 14px!important;border-radius:13px!important;margin:4px 0 10px}
+.command-list{display:grid;gap:7px}
+.command-item{border:1px solid var(--line);border-radius:13px;padding:10px 12px;background:var(--how)}
+.command-item b{color:var(--g);font-size:14px}
+.command-item p{margin:3px 0 0;font-size:13px}
+.network-map{position:relative;overflow:hidden;min-height:210px;border:1px solid var(--line);border-radius:18px;padding:18px;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--a) 15%,transparent),transparent 68%),var(--inp);display:grid;place-items:center}
+.network-core{z-index:1;border:1px solid var(--g);border-radius:50%;width:116px;height:116px;display:grid;place-content:center;text-align:center;background:var(--card);box-shadow:0 0 25px color-mix(in srgb,var(--a) 22%,transparent);font:700 11px Michroma,Outfit,sans-serif}
+.network-core small{font:600 8px Outfit,sans-serif;color:var(--mut)}
+.network-nodes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.network-nodes span{border:1px solid var(--line);border-radius:999px;padding:5px 9px;background:var(--card);font-size:11px;color:var(--mut)}
+.network-nodes span.online{color:var(--g);border-color:var(--g)}
+.map-note{font-size:12px!important;margin:10px 0 0!important}
+@media(max-width:400px){.tool-grid{gap:5px}.tool-stat{padding:8px 6px}.tool-stat small{font-size:9px}.node-list{grid-template-columns:1fr}}
+
 @media(max-width:400px){.chip span{display:none}.chip{padding:9px 11px}.ring{width:120px;height:120px}.srvico{width:44px;height:44px;font-size:24px}.srvbtn{padding:12px;gap:10px}.lk{width:76px}.lk span{width:60px;height:60px;font-size:26px}.pie{width:56px;height:56px}.pie b{width:44px;height:44px;font-size:13px}}
 @media(min-width:700px){.app{width:min(100%,640px)}}
 @media(min-width:1000px){
@@ -341,6 +369,35 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
     <div class="stat"><div class="si"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><div><small data-i="views">Page views</small><b id="stViews">--</b></div></div>
     <div class="stat"><div class="si"><svg viewBox="0 0 24 24"><path d="M6 20V12M12 20V5M18 20v-5"/></svg></div><div><small data-i="pairs">Pair requests</small><b id="stPairs">--</b></div></div>
   </div>
+</section>
+
+<!-- PRINCE MINI public tools: live server status, command explorer and network map -->
+<section class="info prince-tools" id="princeExtras" style="margin-top:16px">
+  <h3>PRINCE STATUS PAGE</h3>
+  <p>Live status from public bot servers. Unavailable data is shown as unknown, never estimated.</p>
+  <div class="tool-grid" id="princeStatusGrid" aria-live="polite">
+    <div class="tool-stat"><small>Public servers</small><b id="pmServerCount">--</b></div>
+    <div class="tool-stat"><small>Online servers</small><b id="pmOnlineCount">--</b></div>
+    <div class="tool-stat"><small>Fleet sessions</small><b id="pmSessionCount">--</b></div>
+  </div>
+  <div class="node-list" id="pmStatusNodes"></div>
+</section>
+
+<section class="info prince-tools" style="margin-top:16px">
+  <h3>COMMAND EXPLORER</h3>
+  <p>Search common PRINCE MINI commands and see what each one does.</p>
+  <input class="command-search" id="pmCommandSearch" type="search" placeholder="Search commands…" aria-label="Search commands">
+  <div class="command-list" id="pmCommandList"></div>
+</section>
+
+<section class="info prince-tools" style="margin-top:16px">
+  <h3>PRINCE GLOBAL MAP</h3>
+  <p>Public service network overview. Exact physical server locations are not published, so this map shows server nodes without assigning invented countries or cities.</p>
+  <div class="network-map" id="pmNetworkMap" aria-label="PRINCE public server network">
+    <div class="network-core">PRINCE MINI<br><small>PUBLIC NETWORK</small></div>
+    <div class="network-nodes" id="pmNetworkNodes"></div>
+  </div>
+  <p class="map-note">Only public servers are listed here. Private admin infrastructure is excluded.</p>
 </section>
 </div>
 <div class="ticker" aria-label="Holiday greeting"><div class="ticker-track" id="holidayTicker">✨ PRINCE MINI inawatakia Krismasi njema na mwaka mpya wenye furaha, amani na mafanikio! 🎄✨</div></div>
@@ -651,6 +708,7 @@ function renderStats(){
   $('stDep').textContent = live.length ? num(sum('total')) : '--';
   $('stViews').textContent = live.length ? num(sum('views')) : '--';
   $('stPairs').textContent = live.length ? num(sum('pairs')) : '--';
+  renderPrinceWidgets();
   const r = $('ready'), anyUp = SERVERS.some((s) => usable(s.id)), allWait = SERVERS.every((s) => stats[s.id].state === 'checking');
   r.className = 'ready ' + (allWait ? 'wait' : anyUp ? '' : 'bad');
   $('readyTxt').textContent = allWait ? t('checking') : anyUp ? t('ready') : t('none');
@@ -843,6 +901,69 @@ $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); $('langList
 document.addEventListener('click', () => $('langList').classList.remove('open'));
 $('modeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; ls.set('nexus_theme', theme); applyStatic(); });
 { const lg = $('logo'); let k = 0; lg.addEventListener('error', () => { if (k < SERVERS.length) lg.src = apiOf(SERVERS[k++]) + '/assets/logo.jpg'; }); }
+
+/* ───────── PRINCE MINI PUBLIC WIDGETS ───────── */
+const PRINCE_COMMANDS = [
+  ['.menu','Open the main command menu.'],
+  ['.ping','Check bot response speed and availability.'],
+  ['.runtime','Show how long the bot process has been running.'],
+  ['.alive','Check whether the bot is responding.'],
+  ['.owner','Show owner and support information.'],
+  ['.help','Show command help and usage.'],
+  ['.sticker','Create a sticker from supported media.'],
+  ['.toimg','Convert a sticker into an image.'],
+  ['.play','Find audio content by a title or search phrase.'],
+  ['.playvideo','Find video content by a title or search phrase.'],
+  ['.ig','Retrieve publicly available Instagram media where supported.'],
+  ['.weather','Show weather information for a location.'],
+  ['.translate','Translate text into another language.'],
+  ['.calc','Calculate a mathematical expression.'],
+  ['.shortlink','Create a shorter link when the service is available.'],
+  ['.vv','Retrieve view-once media only where permitted by the sender and platform.']
+];
+function renderCommandExplorer(){
+  const input = $('pmCommandSearch'), list = $('pmCommandList');
+  if (!input || !list) return;
+  const q = input.value.trim().toLowerCase();
+  const found = PRINCE_COMMANDS.filter(([name, desc]) => (name + ' ' + desc).toLowerCase().includes(q));
+  list.replaceChildren();
+  if (!found.length) { const p=document.createElement('p'); p.textContent='No matching commands.'; list.appendChild(p); return; }
+  for (const [name, desc] of found) {
+    const item=document.createElement('div'); item.className='command-item';
+    const b=document.createElement('b'); b.textContent=name;
+    const p=document.createElement('p'); p.textContent=desc;
+    item.append(b,p); list.appendChild(item);
+  }
+}
+function renderPrinceWidgets(){
+  const root=$('princeExtras');
+  if (!root) return;
+  if (IS_PREMIUM_PANEL) { root.hidden=true; return; }
+  const publicServers=SERVERS.filter(s=>!s.premium);
+  const live=publicServers.filter(s=>stats[s.id] && stats[s.id].total != null);
+  const online=publicServers.filter(s=>usable(s.id));
+  const sessions=live.reduce((n,s)=>n+(Number(stats[s.id].online)||0),0);
+  $('pmServerCount').textContent=String(publicServers.length);
+  $('pmOnlineCount').textContent=String(online.length)+' / '+publicServers.length;
+  $('pmSessionCount').textContent=live.length ? num(sessions) : '--';
+  const list=$('pmStatusNodes'), map=$('pmNetworkNodes');
+  list.replaceChildren(); map.replaceChildren();
+  for (const server of publicServers) {
+    const state=stats[server.id]?.state || 'checking';
+    const label=state==='online'?'Online':state==='offline'?'Offline':state==='full'?'Full':state==='busy'?'Busy':'Checking';
+    const item=document.createElement('div'); item.className='node-item '+(usable(server.id)?'online':state==='offline'?'offline':'');
+    const dot=document.createElement('i'); dot.className='node-dot';
+    const name=document.createElement('span'); name.className='node-name'; name.textContent=server.name;
+    const status=document.createElement('span'); status.className='node-state'; status.textContent=label;
+    item.append(dot,name,status); list.appendChild(item);
+    const node=document.createElement('span'); node.textContent=server.name.replace('Server ','S');
+    if (usable(server.id)) node.className='online';
+    map.appendChild(node);
+  }
+}
+$('pmCommandSearch')?.addEventListener('input', renderCommandExplorer);
+renderCommandExplorer();
+
 $('year').textContent = new Date().getFullYear();
 $('number').value = '';
 applyStatic(); loadStats(); setInterval(() => loadStats(true), REFRESH_MS);
