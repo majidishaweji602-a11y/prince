@@ -39,7 +39,8 @@ export default {
     // how long the incoming command took to reach the bot
     const sent = sentAt(zuko.msg.messageTimestamp)
     const age = sent ? Date.now() - sent : null
-    const delivery = age !== null && age >= 0 && age < 60_000 ? `${age} ms` : '—'
+    const validAge = age !== null && age >= 0 && age < 60_000 ? age : null
+    const delivery = validAge !== null ? `${validAge} ms` : '—'
 
     // time a real round trip to WhatsApp with a silent reaction
     const t0 = Date.now()
@@ -69,7 +70,7 @@ export default {
       '',
       '╭─ ⚡ *SPEED CHECK*',
       `│ WhatsApp » *${ms == null ? 'N/A' : ms + ' ms'}* ${dot(ms)}`,
-      `│ Delivery » *${delivery}* ${deliveryDot(age)}`,
+      `│ Delivery » *${delivery}* ${deliveryDot(validAge)}`,
       ...(db ? [`│ Database » *${db}* ${db === '❌ down' ? '🔴' : Number.parseInt(db, 10) < 200 ? '🟢' : '🟡'}`] : []),
       '╰────────────────────',
       '',
