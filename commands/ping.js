@@ -93,15 +93,41 @@ export default {
       '_PRINCE MINI  |  POWERED FOR PERFORMANCE_'
     ].join('\n')
 
-    await zuko.buttons({
-      image: zukoCfg.menuImage,
-      header: {
-        title: 'PRINCE MINI',
-        subtitle: 'Live System Monitor',
-        thumb: zukoCfg.menuThumb
-      },
-      text,
-      buttons: [{ id: `${zuko.prefix || '.'}menu`, text: '🔙 BACK TO MENU' }]
-    })
+    // Send the diagnostic card as a real image message first. The classic
+    // quick-reply button builder does not attach its `image` option.
+    let imageSent = false
+    try {
+      if (zukoCfg.menuImage && fs.existsSync(zukoCfg.menuImage)) {
+        await zuko.sock.sendMessage(zuko.jid, {
+          image: fs.readFileSync(zukoCfg.menuImage),
+          caption: text
+        }, { quoted: zuko.msg })
+        imageSent = true
+      }
+    } catch (e) {
+      console.warn('[ping] image card failed:', e?.message || e)
+    }
+
+    // Keep the reply available even when the image asset is missing or fails.
+    if (!imageSent) {
+      try {
+        await zuko.buttons({ text, buttons: [{ id: `${zuko.prefix || '.'}menu`, text: '🔙 BACK TO MENU' }] })
+        return
+      } catch (e) {
+        console.warn('[ping] button card failed:', e?.message || e)
+        await zuko.reply(text)
+        return
+      }
+    }
+
+    try {
+      await zuko.buttons({
+        text: '⚡ *PRINCE MINI*\nSystem report generated successfully.',
+        buttons: [{ id: `${zuko.prefix || '.'}menu`, text: '🔙 BACK TO MENU' }]
+      })
+    } catch (e) {
+      console.warn('[ping] back button failed:', e?.message || e)
+      await zuko.reply(`🔙 Open menu with ${zuko.prefix || '.'}menu`)
+    }
   }
 }
