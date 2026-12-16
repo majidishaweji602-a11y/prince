@@ -7,7 +7,9 @@ import { zukoUptime, zukoBytes } from '../lib/zuko.utils.js'
 import { zukoCfg } from '../config/zuko.config.js'
 import { zukoAllStats } from '../lib/zuko.servers.js'
 
-const dot = (ms) => (ms < 300 ? '🟢' : ms < 700 ? '🟡' : ms < 1500 ? '🟠' : '🔴')
+const dot = (ms) => (ms == null ? '⚪' : ms < 300 ? '🟢' : ms < 700 ? '🟡' : ms < 1500 ? '🟠' : '🔴')
+const ramState = (percent) => percent >= 90 ? '🔴 HIGH' : percent >= 75 ? '🟡 WATCH' : '🟢 NORMAL'
+const deliveryDot = (ms) => (ms == null ? '⚪' : ms < 500 ? '🟢' : ms < 1200 ? '🟡' : ms < 2500 ? '🟠' : '🔴')
 
 // Real WhatsApp logo — hosted URL, works with the new readThumb resolver
 const WHATSAPP_THUMB = 'https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg'
@@ -41,8 +43,11 @@ export default {
 
     // time a real round trip to WhatsApp with a silent reaction
     const t0 = Date.now()
-    await zuko.sock.sendMessage(zuko.jid, { react: { text: '🏓', key: zuko.msg.key } })
-    const ms = Date.now() - t0
+    let ms = null
+    try {
+      await zuko.sock.sendMessage(zuko.jid, { react: { text: '🏓', key: zuko.msg.key } })
+      ms = Date.now() - t0
+    } catch { /* still return the diagnostic card if the reaction fails */ }
 
     // Database and server totals are independent; fetch them together.
     const [db, all] = await Promise.all([
@@ -52,31 +57,35 @@ export default {
 
     const linked = [...zukoHub.sessions.values()].filter((s) => s.opened).length
     const commands = new Set([...zukoHub.commands.values()].map((c) => c.name)).size
+    const ramUsed = process.memoryUsage().rss
+    const ramMax = memLimit()
+    const ramPercent = ramMax > 0 ? Math.round(ramUsed / ramMax * 100) : 0
+    const ramLabel = `${zukoBytes(ramUsed)} / ${zukoBytes(ramMax)} (${ramPercent}%) ${ramState(ramPercent)}`
 
     const text = [
-      '╭━━━━━━━━━━━━━━━━━━━━╮',
-      '┃  🏓 𝙿𝚁𝙸𝙽𝙲𝙴 𝙼𝙸𝙽𝙸  •  PONG*',
-      '╰━━━━━━━━━━━━━━━━━━━━╯',
+      '╭━━━━━━━━━━━━━━━━━━━━━━╮',
+      '┃   🏓 *PRINCE MINI • PONG*',
+      '╰━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭──❖ ⚡ *SPEED*',
-      `│ ◈ Latency  » *${ms} ms* ${dot(ms)}`,
-      `│ ◈ Delivery » *${delivery}*`,
-      ...(db ? [`│ ◈ Database » *${db}*`] : []),
-      '╰───────────────❖',
+      '╭─ ⚡ *SPEED CHECK*',
+      `│ WhatsApp » *${ms == null ? 'N/A' : ms + ' ms'}* ${dot(ms)}`,
+      `│ Delivery » *${delivery}* ${deliveryDot(age)}`,
+      ...(db ? [`│ Database » *${db}* ${db === '❌ down' ? '🔴' : Number.parseInt(db, 10) < 200 ? '🟢' : '🟡'}`] : []),
+      '╰────────────────────',
       '',
-      '╭──❖ 🖥️ *SERVER*',
-      `│ ◈ Uptime » *${zukoUptime(process.uptime())}*`,
-      `│ ◈ RAM    » *${zukoBytes(process.memoryUsage().rss)}* / ${zukoBytes(memLimit())}`,
-      `│ ◈ Node   » *${process.version}*`,
-      '╰───────────────❖',
+      '╭─ 🖥️ *SERVER HEALTH*',
+      `│ Uptime » *${zukoUptime(process.uptime())}*`,
+      `│ RAM » *${ramLabel}*`,
+      `│ Runtime » *Node ${process.version}*`,
+      '╰────────────────────',
       '',
-      '╭──❖ 👥 *PEOPLE CONNECTED*',
+      '╭─ 👥 *BOT NETWORK*',
       ...(all
-        ? [`│ ◈ Total  » *${all.total}* people`, `│ ◈ Online » *${all.online}* now`, `│ ◈ Servers » *${all.reachable}/${all.count}*`]
-        : [`│ ◈ This server » *${linked}* online`]),
-      '╰───────────────❖',
+        ? [`│ Users » *${all.total}* total`, `│ Online » *${all.online}* now`, `│ Public servers » *${all.reachable}/${all.count}* online`]
+        : [`│ This server » *${linked}* online`]),
+      '╰────────────────────',
       '',
-      `✦ *${linked}* accounts here  ✦  *${commands}* commands`
+      `✦ *${linked}* linked here  •  *${commands}* commands`
     ].join('\n')
 
     await zuko.buttons({
