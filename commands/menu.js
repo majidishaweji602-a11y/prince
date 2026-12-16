@@ -200,7 +200,8 @@ export default {
     const buttons = [
       { url: zukoCfg.channelUrl, text: 'Channel' },
       helpUrl ? { url: helpUrl, text: 'Help' } : { id: `${prefix}owner`, text: 'Help' },
-      { id: `${prefix}connect`, text: 'Connect Bot' }
+      { id: `${prefix}connect`, text: 'Connect Bot' },
+      { id: `${prefix}language`, text: '🌐 Language' }
     ]
 
     return zuko.buttons({
