@@ -269,8 +269,49 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 @keyframes santa-trail{from{left:-100px}to{left:calc(100% + 100px)}}
 @keyframes santa-step{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-5px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){.santa-person,.santa-footprints{animation:none;left:calc(50% - 22px)}}
+
+/* PRINCE MINI premium visual layer — presentation only */
+:root{--surface:rgba(17,25,21,.72);--surface-line:rgba(148,163,184,.16);--surface-shadow:0 18px 48px rgba(0,0,0,.20)}
+body::after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 18% 30%,rgba(22,217,130,.13),transparent 34%),radial-gradient(ellipse at 78% 24%,rgba(139,92,246,.12),transparent 32%),radial-gradient(ellipse at 52% 82%,rgba(22,217,130,.08),transparent 38%);filter:blur(18px);animation:ambient-drift 24s ease-in-out infinite alternate}
+@keyframes ambient-drift{0%{transform:translate3d(-2%,0,0) scale(1)}50%{transform:translate3d(2%,1.5%,0) scale(1.04)}100%{transform:translate3d(-1%,2%,0) scale(1.08)}}
+.top,.srvbtn,.how,.info,.res,.faq details,.stat,.langlist,.list{background:linear-gradient(145deg,rgba(22,32,27,.82),rgba(10,17,14,.72));border-color:var(--surface-line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--surface-shadow)}
+.hero{position:relative;padding:22px 14px 18px;margin:18px 0 20px;border:1px solid var(--surface-line);border-radius:28px;background:linear-gradient(145deg,rgba(21,34,28,.76),rgba(10,15,13,.52));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--surface-shadow);overflow:hidden}
+.hero::before{content:"";position:absolute;width:190px;height:190px;right:-85px;top:-105px;border-radius:50%;background:rgba(139,92,246,.13);filter:blur(18px);pointer-events:none}
+.hero-kicker{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 16px;color:var(--mut);font-size:10px;font-weight:800;letter-spacing:.19em}
+.hero-kicker-dot{width:7px;height:7px;border-radius:50%;background:#16d982;box-shadow:0 0 10px rgba(22,217,130,.8)}
+.hero-note{max-width:340px;margin:8px auto 0;color:var(--mut);font-size:13px;line-height:1.55}
+.ready{box-shadow:0 5px 18px rgba(0,0,0,.12)}
+.pie{box-shadow:0 8px 22px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .2s ease}
+.opt:hover .pie{transform:scale(1.04)}
+.how,.info,.res,.faq details,.stat{border-radius:20px}
+.how{padding:20px}
+.info{padding:20px}
+.stat{min-height:76px}
+.sec{letter-spacing:.16em;font-size:11px}
+.go{min-height:52px;border-radius:15px;font-weight:800;letter-spacing:.055em}
+input{min-height:56px}
+.res{transform-origin:top center}
+.res.show{animation:result-enter .38s cubic-bezier(.2,.8,.2,1) both}
+.res.success-state{border-color:rgba(22,217,130,.48);background:linear-gradient(145deg,rgba(12,55,36,.78),rgba(10,20,15,.82));box-shadow:0 16px 40px rgba(22,217,130,.10)}
+.res.success-state #resT::before{content:"✓";display:inline-grid;place-items:center;width:24px;height:24px;margin-inline-end:8px;border-radius:50%;background:rgba(22,217,130,.16);color:#16d982;font-size:15px;vertical-align:middle;animation:success-pop .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes result-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes success-pop{0%{transform:scale(.35);opacity:0}75%{transform:scale(1.14);opacity:1}100%{transform:scale(1)}}
+.stats-loading .stat b,.stats-loading #srvLine{color:transparent!important;border-radius:7px;background:linear-gradient(90deg,rgba(148,163,184,.08) 20%,rgba(148,163,184,.25) 38%,rgba(148,163,184,.08) 60%);background-size:220% 100%;animation:skeleton-sweep 1.35s ease-in-out infinite}
+@keyframes skeleton-sweep{to{background-position:-220% 0}}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+.reveal.is-visible{opacity:1;transform:translateY(0)}
+.foot{margin-top:26px;padding:22px 12px 8px;border-top:1px solid var(--surface-line);color:var(--mut);font-size:12px;letter-spacing:.02em}
+.foot-mark{font-family:Michroma,Outfit,sans-serif;font-size:15px;font-weight:800;letter-spacing:.12em;color:var(--txt)}
+.foot-mark span{color:var(--g)}
+.foot-note{margin:8px 0 14px;font-size:12px}
+.foot-rule{width:42px;height:2px;margin:0 auto 12px;border-radius:3px;background:linear-gradient(90deg,var(--g),#8b5cf6)}
+.foot-meta{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.foot-separator{padding:0 5px;color:var(--g)}
+@media(min-width:700px){.hero{padding:28px 24px 22px}.hero-note{font-size:14px}.foot{padding-top:26px}}
+@media(prefers-reduced-motion:reduce){body::after,.reveal,.res.show,.res.success-state #resT::before{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.stats-loading .stat b,.stats-loading #srvLine{animation:none!important}}
+
 </style></head>
-<body><div class="app">
+<body class="stats-loading"><div class="app">
 
 <header class="top">
   <span class="word">PRINCE MINI</span>
@@ -288,10 +329,12 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 
 <div class="cols">
 <div class="colA">
-<section class="hero">
+<section class="hero reveal">
+  <div class="hero-kicker"><span class="hero-kicker-dot"></span> OFFICIAL WHATSAPP PAIRING PORTAL</div>
   <div class="ring"><img id="logo" src="/assets/logo.jpg" alt="PRINCE MINI" width="150" height="150"></div>
   <h1>PRINCE MINI</h1>
   <p class="tag" data-i="tagline">WhatsApp multi-device pairing</p>
+  <p class="hero-note">A faster, cleaner way to connect your PRINCE MINI experience.</p>
   <div class="ready wait" id="ready"><i></i><span id="readyTxt">Checking servers…</span></div>
   <p class="cust" id="cust"></p>
   <div class="dots" id="dots" role="group" aria-label="Color"></div>
@@ -353,7 +396,7 @@ button.lk{background:none;border:0;padding:0;cursor:pointer}
 </section>
 </div>
 <div class="ticker" aria-label="Holiday greeting"><div class="ticker-track" id="holidayTicker">✨ PRINCE MINI inawatakia Krismasi njema na mwaka mpya wenye furaha, amani na mafanikio! 🎄✨</div></div>
-<footer class="foot">© <span id="year"></span> PRINCE MINI · engraved by PRINCE</footer>
+<footer class="foot reveal"><div class="foot-mark">PRINCE <span>MINI</span></div><p class="foot-note">Built for a smooth, reliable pairing experience.</p><div class="foot-rule"></div><div class="foot-meta">© <span id="year"></span> PRINCE MINI <span class="foot-separator">·</span> All rights reserved</div></footer>
 </div>
 </div>
 
@@ -688,6 +731,7 @@ async function loadStats(skipHit){
   }));
   if (auto) { const bs = best(); if (bs) selectedId = bs.id; }
   if (!usable(selectedId)) { const alt = SERVERS.find((s) => !s.premium && usable(s.id)); if (alt) selectedId = alt.id; }
+  document.body.classList.remove('stats-loading');
   applyStatic();
   if (!hitDone) { hitDone = true; countView(); }
 }
@@ -697,6 +741,7 @@ function renderResult(){
   const box = $('res');
   if (!resState) { box.classList.remove('show'); return; }
   box.classList.add('show');
+  box.classList.toggle('success-state', !!resState.code || ['linkedT','pairedT'].includes(resState.tk));
   $('resT').textContent = t(resState.tk);
   $('resB').textContent = resState.raw ?? t(resState.bk, resState.p || {});
   $('resCode').textContent = resState.code || '';
@@ -853,6 +898,20 @@ $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); $('langList
 document.addEventListener('click', () => $('langList').classList.remove('open'));
 $('modeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; ls.set('nexus_theme', theme); applyStatic(); });
 { const lg = $('logo'); let k = 0; lg.addEventListener('error', () => { if (k < SERVERS.length) lg.src = apiOf(SERVERS[k++]) + '/assets/logo.jpg'; }); }
+
+/* Visual-only enhancements: reveal sections, remove loading skeletons, animate success state. */
+(function(){
+  const revealTargets = document.querySelectorAll('.hero,.holiday-gallery,.srvbtn,.how,.links,.faq,.info,.ticker,.foot');
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+    revealTargets.forEach((el) => { el.classList.add('reveal'); observer.observe(el); });
+  } else revealTargets.forEach((el) => el.classList.add('is-visible'));
+})();
+
 $('year').textContent = new Date().getFullYear();
 $('number').value = '';
 applyStatic(); loadStats(); setInterval(() => loadStats(true), REFRESH_MS);
