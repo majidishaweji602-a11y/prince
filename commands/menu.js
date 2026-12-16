@@ -196,8 +196,9 @@ export default {
     const ownerNum = String(zukoCfg.owners?.[0] || zuko.session?.number || '').replace(/\D/g, '')
     const helpUrl = process.env.HELP_URL || zukoCfg.helpUrl || (ownerNum ? `https://wa.me/${ownerNum}` : null)
 
-    // Buttons fupi na nadhifu: Channel, Help, Connect Bot
+    // Buttons fupi na nadhifu: Official Website, Channel, Help, Connect Bot
     const buttons = [
+      { url: 'https://princeminibot-site.vercel.app/', text: '🌐 Official Website' },
       { url: zukoCfg.channelUrl, text: 'Channel' },
       helpUrl ? { url: helpUrl, text: 'Help' } : { id: `${prefix}owner`, text: 'Help' },
       { id: `${prefix}connect`, text: 'Connect Bot' },
