@@ -97,7 +97,7 @@ export default {
         thumb: WHATSAPP_THUMB
       },
       text,
-      buttons: [{ url: zukoCfg.channelUrl, text: '📢 VIEW CHANNEL' }]
+      buttons: [{ id: `${zuko.prefix || '.'}menu`, text: '🔙 BACK' }]
     })
   }
 }
