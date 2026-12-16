@@ -33,12 +33,12 @@ export default {
     const current = LANGUAGES.find((item) => item.code === currentCode)
     const rows = LANGUAGES.map((item) => ({
       title: `${item.flag} ${item.name}`,
-      rowId: `${zuko.prefix || '.'}language ${item.code}`,
+      id: `${zuko.prefix || '.'}language ${item.code}`,
       description: item.code === currentCode ? 'Currently selected' : 'Set as my language'
     }))
     rows.push({
       title: '🌐 Automatic',
-      rowId: `${zuko.prefix || '.'}language auto`,
+      id: `${zuko.prefix || '.'}language auto`,
       description: 'Reply in the language I use'
     })
 
