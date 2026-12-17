@@ -15,6 +15,7 @@ on:
   pull_request:
     paths:
       - 'core/zuko.pairing-retry.js'
+      - 'core/zuko.telegram.js'
       - 'core/zuko.sock.js'
       - 'core/zuko.auth.js'
       - 'core/zuko.pair.js'
