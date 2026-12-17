@@ -139,7 +139,17 @@ async function handle(update) {
   return send(chatId, 'Sijaelewa ombi. Tuma /help kuona maelekezo.')
 }
 
-async function deliverReadyCodes() {\n  for (const [number, chatId] of ownerByNumber) {\n    const p = zukoHub.pair.get(number)\n    if (p?.status === 'ready' && p.code && deliveredCodes.get(number) !== p.code) {\n      deliveredCodes.set(number, p.code)\n      await send(chatId, `🔐 PRINCE MINI pairing code: ${p.code}\\n\\nIngiza code hii ndani ya WhatsApp yako. Usimpe mtu mwingine.`)\n    }\n  }\n}\n\nasync function poll() {
+async function deliverReadyCodes() {
+  for (const [number, chatId] of ownerByNumber) {
+    const p = zukoHub.pair.get(number)
+    if (p?.status === 'ready' && p.code && deliveredCodes.get(number) !== p.code) {
+      deliveredCodes.set(number, p.code)
+      await send(chatId, `🔐 PRINCE MINI pairing code: ${p.code}\n\nIngiza code hii ndani ya WhatsApp yako. Usimpe mtu mwingine.`)
+    }
+  }
+}
+
+async function poll() {
   while (!stopped) {
     try {
       const response = await api.get('getUpdates', {
