@@ -8,7 +8,7 @@ import { zukoCfg } from '../config/zuko.config.js'
 import { zukoLog } from '../lib/zuko.utils.js'
 
 const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim()
-const supportUrl = String(process.env.TELEGRAM_SUPPORT_URL || '').trim()
+const supportUrl = String(process.env.TELEGRAM_SUPPORT_URL || '').trim()\nconst adminIds = new Set(String(process.env.TELEGRAM_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean))\nlet maintenanceMode = String(process.env.TELEGRAM_MAINTENANCE || '').toLowerCase() === 'true'
 const api = token ? axios.create({
   baseURL: `https://api.telegram.org/bot${token}/`,
   timeout: 35000
@@ -183,6 +183,19 @@ async function status(chatId) {
   if (p?.status === 'error') return send(chatId, '⚠️ Pairing haikufanikiwa. Bonyeza CONNECT WHATSAPP ujaribu tena baada ya dakika moja.', menuKeyboard(chatId))
   if (p?.status === 'recovering') return send(chatId, '🔄 Bado tunajaribu kurejesha session yako. Subiri kidogo kisha angalia tena.')
   return send(chatId, copy[lang(chatId)].pending, menuKeyboard(chatId))
+}
+
+function isAdmin(chatId) {
+  return adminIds.has(String(chatId))
+}
+
+async function adminPanel(chatId) {
+  if (!isAdmin(chatId)) return send(chatId, '⛔ Admin access required.')
+  const pending = [...zukoHub.pair.values()].filter(item => item?.status === 'pending').length
+  const ready = [...zukoHub.pair.values()].filter(item => item?.status === 'ready').length
+  return send(chatId, `👑 PRINCE MINI ADMIN PANEL\\n\\n🟢 Live sessions: ${zukoHub.sessions.size}\\n⏳ Pending pairings: ${pending}\\n✅ Ready codes: ${ready}\\n🛠️ Maintenance: ${maintenanceMode ? 'ON' : 'OFF'}`, {
+    inline_keyboard: [[{ text: maintenanceMode ? '🟢 DISABLE MAINTENANCE' : '🛠️ ENABLE MAINTENANCE', callback_data: 'maintenance_toggle' }], [{ text: '⬅️ MAIN MENU', callback_data: 'home' }]]
+  })
 }
 
 async function callback(update) {
