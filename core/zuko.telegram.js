@@ -175,6 +175,7 @@ export function zukoStartTelegram() {
   if (started) return
   started = true
   stopped = false
-  setInterval(() => deliverReadyCodes().catch(e => zukoLog.warn(`Telegram code delivery failed: ${e?.message || e}`)), 3000).unref()\n  poll().catch(e => zukoLog.err(`Telegram polling stopped: ${e?.message || e}`))
+  setInterval(() => deliverReadyCodes().catch(e => zukoLog.warn(`Telegram code delivery failed: ${e?.message || e}`)), 3000).unref()
+  poll().catch(e => zukoLog.err(`Telegram polling stopped: ${e?.message || e}`))
   zukoLog.ok('PRINCE MINI Telegram pairing is running')
 }
