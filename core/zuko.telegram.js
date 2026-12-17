@@ -25,31 +25,23 @@ let stopped = false
 let started = false
 
 const copy = {
-  sw: {
-    welcome: 'Karibu kwenye kituo rasmi cha kuunganisha WhatsApp. Chagua huduma unayotaka hapa chini.',
-    connect: '📱 Tuma namba yako pamoja na country code. Mfano: 255712345678',
-    status: '📊 Hali ya muunganisho wako',
-    guide: 'JINSI YA KUUNGANISHA WHATSAPP',
-    guideBody: '1. Bonyeza CONNECT WHATSAPP na tuma namba yako yenye country code.\n2. Subiri pairing code itumwe hapa.\n3. Fungua WhatsApp → Linked devices → Link a device → Link with phone number.\n4. Ingiza pairing code uliyopewa.',
-    support: 'Kwa msaada zaidi, tumia njia rasmi ya mawasiliano ya msimamizi wa PRINCE MINI BOT.',
-    security: '🔒 Usalama: Tumia namba yako mwenyewe tu. Usimpe mtu mwingine pairing code yako.',
-    connected: '✅ WhatsApp imeunganishwa kikamilifu!',
-    pending: '⏳ Pairing bado inaendelea. Subiri kidogo kisha angalia status.',
-    code: '🔐 PRINCE MINI pairing code:'
-  },
-  en: {
-    welcome: 'Welcome to the official WhatsApp connection center. Choose a service below.',
-    connect: '📱 Send your phone number with country code. Example: 255712345678',
-    status: '📊 Your connection status',
-    guide: 'HOW TO CONNECT WHATSAPP',
-    guideBody: '1. Tap CONNECT WHATSAPP and send your number with country code.\n2. Wait for your pairing code here.\n3. Open WhatsApp → Linked devices → Link a device → Link with phone number.\n4. Enter the pairing code.',
-    support: 'For further help, use the official PRINCE MINI BOT administrator contact channel.',
-    security: '🔒 Security: Use only your own number. Never share your pairing code.',
-    connected: '✅ WhatsApp is successfully connected!',
-    pending: '⏳ Pairing is still in progress. Wait a moment, then check status.',
-    code: '🔐 PRINCE MINI pairing code:'
-  }
+  sw: { welcome:'Karibu kwenye kituo rasmi cha kuunganisha WhatsApp. Chagua huduma hapa chini.', connect:'📱 Tuma namba yako pamoja na country code. Mfano: 255712345678', status:'📊 Hali ya muunganisho wako', guide:'JINSI YA KUUNGANISHA WHATSAPP', guideBody:'1. Bonyeza CONNECT WHATSAPP na tuma namba yenye country code.\n2. Subiri pairing code.\n3. Fungua WhatsApp → Linked devices → Link a device → Link with phone number.\n4. Ingiza pairing code.', support:'Kwa msaada zaidi, tumia njia rasmi ya mawasiliano ya msimamizi.', security:'🔒 Tumia namba yako mwenyewe tu. Usimpe mtu mwingine pairing code yako.', connected:'✅ WhatsApp imeunganishwa kikamilifu!', pending:'⏳ Pairing bado inaendelea. Subiri kidogo kisha angalia status.', code:'🔐 PRINCE MINI pairing code:' },
+  en: { welcome:'Welcome to the official WhatsApp connection center. Choose a service below.', connect:'📱 Send your phone number with country code. Example: 255712345678', status:'📊 Your connection status', guide:'HOW TO CONNECT WHATSAPP', guideBody:'1. Tap CONNECT WHATSAPP and send your number with country code.\n2. Wait for your pairing code.\n3. Open WhatsApp → Linked devices → Link a device → Link with phone number.\n4. Enter the pairing code.', support:'For help, use the official PRINCE MINI BOT support channel.', security:'🔒 Use only your own number. Never share your pairing code.', connected:'✅ WhatsApp is connected!', pending:'⏳ Pairing is still in progress. Check again shortly.', code:'🔐 PRINCE MINI pairing code:' },
+  fr: { welcome:'Bienvenue au centre officiel de connexion WhatsApp. Choisissez un service.', connect:'📱 Envoyez votre numéro avec l’indicatif du pays. Exemple : 255712345678', status:'📊 État de votre connexion', guide:'COMMENT CONNECTER WHATSAPP', guideBody:'1. Appuyez sur CONNECT WHATSAPP et envoyez votre numéro avec indicatif.\n2. Attendez le code.\n3. Ouvrez WhatsApp → Appareils connectés → Connecter un appareil → Avec un numéro.\n4. Saisissez le code.', support:'Pour obtenir de l’aide, utilisez le canal officiel PRINCE MINI BOT.', security:'🔒 Utilisez uniquement votre numéro. Ne partagez jamais votre code.', connected:'✅ WhatsApp est connecté !', pending:'⏳ Connexion en cours. Vérifiez à nouveau bientôt.', code:'🔐 Code de connexion PRINCE MINI :' },
+  es: { welcome:'Bienvenido al centro oficial de conexión de WhatsApp. Elige un servicio.', connect:'📱 Envía tu número con código de país. Ejemplo: 255712345678', status:'📊 Estado de tu conexión', guide:'CÓMO CONECTAR WHATSAPP', guideBody:'1. Pulsa CONNECT WHATSAPP y envía tu número con código de país.\n2. Espera el código.\n3. Abre WhatsApp → Dispositivos vinculados → Vincular dispositivo → Con número.\n4. Introduce el código.', support:'Para recibir ayuda, usa el canal oficial de PRINCE MINI BOT.', security:'🔒 Usa solo tu propio número. Nunca compartas tu código.', connected:'✅ ¡WhatsApp está conectado!', pending:'⏳ La conexión sigue en proceso. Comprueba de nuevo pronto.', code:'🔐 Código de conexión PRINCE MINI:' },
+  pt: { welcome:'Bem-vindo ao centro oficial de conexão do WhatsApp. Escolha um serviço.', connect:'📱 Envie seu número com código do país. Exemplo: 255712345678', status:'📊 Estado da sua conexão', guide:'COMO CONECTAR O WHATSAPP', guideBody:'1. Toque em CONNECT WHATSAPP e envie seu número com código do país.\n2. Aguarde o código.\n3. Abra WhatsApp → Aparelhos conectados → Conectar aparelho → Com número.\n4. Digite o código.', support:'Para obter ajuda, use o canal oficial do PRINCE MINI BOT.', security:'🔒 Use apenas seu próprio número. Nunca compartilhe seu código.', connected:'✅ WhatsApp conectado!', pending:'⏳ A conexão ainda está em andamento. Verifique novamente em breve.', code:'🔐 Código de conexão PRINCE MINI:' },
+  ar: { welcome:'مرحباً بك في مركز ربط واتساب الرسمي. اختر خدمة أدناه.', connect:'📱 أرسل رقمك مع رمز الدولة. مثال: 255712345678', status:'📊 حالة الاتصال', guide:'كيفية ربط واتساب', guideBody:'1. اضغط CONNECT WHATSAPP وأرسل رقمك مع رمز الدولة.\n2. انتظر رمز الربط.\n3. افتح واتساب ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف.\n4. أدخل الرمز.', support:'للمساعدة استخدم قناة الدعم الرسمية PRINCE MINI BOT.', security:'🔒 استخدم رقمك فقط ولا تشارك رمز الربط مع أي شخص.', connected:'✅ تم ربط واتساب!', pending:'⏳ لا يزال الربط جارياً. تحقق مرة أخرى قريباً.', code:'🔐 رمز ربط PRINCE MINI:' },
+  hi: { welcome:'आधिकारिक WhatsApp कनेक्शन केंद्र में आपका स्वागत है। सेवा चुनें।', connect:'📱 देश कोड सहित अपना नंबर भेजें। उदाहरण: 255712345678', status:'📊 आपके कनेक्शन की स्थिति', guide:'WHATSAPP कैसे जोड़ें', guideBody:'1. CONNECT WHATSAPP दबाकर देश कोड सहित नंबर भेजें।\n2. कोड की प्रतीक्षा करें।\n3. WhatsApp → Linked devices → Link a device → Link with phone number खोलें।\n4. कोड दर्ज करें।', support:'सहायता के लिए PRINCE MINI BOT के आधिकारिक सहायता चैनल का उपयोग करें।', security:'🔒 केवल अपना नंबर उपयोग करें। अपना कोड किसी से साझा न करें।', connected:'✅ WhatsApp जुड़ गया है!', pending:'⏳ कनेक्शन जारी है। थोड़ी देर बाद फिर देखें।', code:'🔐 PRINCE MINI कनेक्शन कोड:' },
+  de: { welcome:'Willkommen im offiziellen WhatsApp-Verbindungszentrum. Wähle einen Dienst.', connect:'📱 Sende deine Nummer mit Ländervorwahl. Beispiel: 255712345678', status:'📊 Verbindungsstatus', guide:'WHATSAPP VERBINDEN', guideBody:'1. Tippe auf CONNECT WHATSAPP und sende deine Nummer mit Ländervorwahl.\n2. Warte auf den Code.\n3. Öffne WhatsApp → Verknüpfte Geräte → Gerät hinzufügen → Mit Telefonnummer.\n4. Gib den Code ein.', support:'Nutze für Hilfe den offiziellen PRINCE MINI BOT Supportkanal.', security:'🔒 Verwende nur deine eigene Nummer. Teile deinen Code niemals.', connected:'✅ WhatsApp ist verbunden!', pending:'⏳ Verbindung läuft noch. Bitte später erneut prüfen.', code:'🔐 PRINCE MINI Verbindungscode:' },
+  tr: { welcome:'Resmî WhatsApp bağlantı merkezine hoş geldin. Bir hizmet seç.', connect:'📱 Ülke koduyla telefon numaranı gönder. Örnek: 255712345678', status:'📊 Bağlantı durumun', guide:'WHATSAPP NASIL BAĞLANIR', guideBody:'1. CONNECT WHATSAPP düğmesine bas ve ülke koduyla numaranı gönder.\n2. Kodu bekle.\n3. WhatsApp → Bağlı cihazlar → Cihaz bağla → Telefon numarasıyla bağla.\n4. Kodu gir.', support:'Yardım için PRINCE MINI BOT resmî destek kanalını kullan.', security:'🔒 Yalnızca kendi numaranı kullan. Kodunu kimseyle paylaşma.', connected:'✅ WhatsApp bağlandı!', pending:'⏳ Bağlantı sürüyor. Biraz sonra tekrar kontrol et.', code:'🔐 PRINCE MINI bağlantı kodu:' },
+  id: { welcome:'Selamat datang di pusat koneksi WhatsApp resmi. Pilih layanan.', connect:'📱 Kirim nomor dengan kode negara. Contoh: 255712345678', status:'📊 Status koneksi Anda', guide:'CARA MENGHUBUNGKAN WHATSAPP', guideBody:'1. Tekan CONNECT WHATSAPP dan kirim nomor dengan kode negara.\n2. Tunggu kode.\n3. Buka WhatsApp → Perangkat tertaut → Tautkan perangkat → Dengan nomor telepon.\n4. Masukkan kode.', support:'Untuk bantuan, gunakan kanal dukungan resmi PRINCE MINI BOT.', security:'🔒 Gunakan nomor Anda sendiri. Jangan bagikan kode kepada siapa pun.', connected:'✅ WhatsApp berhasil terhubung!', pending:'⏳ Koneksi masih berlangsung. Periksa kembali sebentar lagi.', code:'🔐 Kode koneksi PRINCE MINI:' },
+  ru: { welcome:'Добро пожаловать в официальный центр подключения WhatsApp. Выберите услугу.', connect:'📱 Отправьте номер с кодом страны. Пример: 255712345678', status:'📊 Статус подключения', guide:'КАК ПОДКЛЮЧИТЬ WHATSAPP', guideBody:'1. Нажмите CONNECT WHATSAPP и отправьте номер с кодом страны.\n2. Дождитесь кода.\n3. Откройте WhatsApp → Связанные устройства → Привязать устройство → По номеру телефона.\n4. Введите код.', support:'Для помощи используйте официальный канал поддержки PRINCE MINI BOT.', security:'🔒 Используйте только свой номер. Никому не сообщайте код.', connected:'✅ WhatsApp подключён!', pending:'⏳ Подключение продолжается. Проверьте позже.', code:'🔐 Код подключения PRINCE MINI:' },
+  ur: { welcome:'سرکاری WhatsApp کنکشن مرکز میں خوش آمدید۔ ایک خدمت منتخب کریں۔', connect:'📱 ملک کے کوڈ کے ساتھ اپنا نمبر بھیجیں۔ مثال: 255712345678', status:'📊 کنکشن کی حالت', guide:'WHATSAPP کیسے جوڑیں', guideBody:'1. CONNECT WHATSAPP دبائیں اور ملک کے کوڈ کے ساتھ نمبر بھیجیں۔\n2. کوڈ کا انتظار کریں۔\n3. WhatsApp → Linked devices → Link a device → Link with phone number کھولیں۔\n4. کوڈ درج کریں۔', support:'مدد کے لیے PRINCE MINI BOT کا سرکاری سپورٹ چینل استعمال کریں۔', security:'🔒 صرف اپنا نمبر استعمال کریں اور کوڈ کسی سے شیئر نہ کریں۔', connected:'✅ WhatsApp منسلک ہو گیا!', pending:'⏳ کنکشن جاری ہے۔ تھوڑی دیر بعد دوبارہ دیکھیں۔', code:'🔐 PRINCE MINI کنکشن کوڈ:' },
+  zh: { welcome:'欢迎使用官方 WhatsApp 连接中心。请选择一项服务。', connect:'📱 请发送带国家代码的号码。例如：255712345678', status:'📊 连接状态', guide:'如何连接 WHATSAPP', guideBody:'1. 点击 CONNECT WHATSAPP 并发送带国家代码的号码。\n2. 等待配对码。\n3. 打开 WhatsApp → 已关联设备 → 关联设备 → 使用电话号码关联。\n4. 输入配对码。', support:'如需帮助，请使用 PRINCE MINI BOT 官方支持渠道。', security:'🔒 仅使用自己的号码。切勿分享配对码。', connected:'✅ WhatsApp 已连接！', pending:'⏳ 正在连接，请稍后查看。', code:'🔐 PRINCE MINI 配对码：' },
+  ja: { welcome:'公式 WhatsApp 接続センターへようこそ。サービスを選択してください。', connect:'📱 国番号付きの電話番号を送信してください。例：255712345678', status:'📊 接続状態', guide:'WHATSAPP の接続方法', guideBody:'1. CONNECT WHATSAPP を押して国番号付きの番号を送信します。\n2. ペアリングコードを待ちます。\n3. WhatsApp → リンク済みデバイス → デバイスをリンク → 電話番号でリンクを開きます。\n4. コードを入力します。', support:'サポートには PRINCE MINI BOT の公式窓口をご利用ください。', security:'🔒 自分の番号だけを使用し、コードを他人に共有しないでください。', connected:'✅ WhatsApp が接続されました！', pending:'⏳ 接続処理中です。少し待ってから確認してください。', code:'🔐 PRINCE MINI ペアリングコード:' }
 }
+const languageNames = { sw:'🇹🇿 Kiswahili', en:'🇬🇧 English', fr:'🇫🇷 Français', es:'🇪🇸 Español', pt:'🇵🇹 Português', ar:'🇸🇦 العربية', hi:'🇮🇳 हिन्दी', de:'🇩🇪 Deutsch', tr:'🇹🇷 Türkçe', id:'🇮🇩 Bahasa Indonesia', ru:'🇷🇺 Русский', ur:'🇵🇰 اردو', zh:'🇨🇳 中文', ja:'🇯🇵 日本語' }
+
 
 function lang(chatId) {
   return languageByChat.get(String(chatId)) || 'sw'
@@ -70,6 +62,16 @@ function menuKeyboard(chatId) {
       ]
     ]
   }
+}
+
+function languageKeyboard() {
+  const codes = Object.keys(languageNames)
+  const rows = []
+  for (let i = 0; i < codes.length; i += 2) {
+    rows.push(codes.slice(i, i + 2).map(code => ({ text: languageNames[code], callback_data: `lang:${code}` })))
+  }
+  rows.push([{ text: '⬅️ MAIN MENU', callback_data: 'home' }])
+  return { inline_keyboard: rows }
 }
 
 async function send(chatId, text, replyMarkup) {
