@@ -10,6 +10,7 @@ import { zukoStoreInit, zukoStoreFlush } from './lib/zuko.store.js'
 import { zukoLog } from './lib/zuko.utils.js'
 import { zukoStartAutoUpdate } from './lib/zuko.updater.js'
 import { zukoVerifyOfficialRepo } from './lib/zuko.license.js'
+import { zukoStartTelegram } from './core/zuko.telegram.js'
 
 if (zukoHub.sig !== ZUKO_SIG) throw new Error('ZUKO signature missing — core tampered')
 zukoVerifyOfficialRepo()
