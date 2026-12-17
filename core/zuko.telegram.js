@@ -8,7 +8,9 @@ import { zukoCfg } from '../config/zuko.config.js'
 import { zukoLog } from '../lib/zuko.utils.js'
 
 const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim()
-const supportUrl = String(process.env.TELEGRAM_SUPPORT_URL || '').trim()\nconst adminIds = new Set(String(process.env.TELEGRAM_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean))\nlet maintenanceMode = String(process.env.TELEGRAM_MAINTENANCE || '').toLowerCase() === 'true'
+const supportUrl = String(process.env.TELEGRAM_SUPPORT_URL || '').trim()
+const adminIds = new Set(String(process.env.TELEGRAM_ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean))
+let maintenanceMode = String(process.env.TELEGRAM_MAINTENANCE || '').toLowerCase() === 'true'
 const api = token ? axios.create({
   baseURL: `https://api.telegram.org/bot${token}/`,
   timeout: 35000
