@@ -74,7 +74,10 @@ async function pair(chatId, rawNumber) {
       return send(chatId, '✅ Namba hii tayari imeunganishwa na iko online.')
     }
     if (!registered) {
-      const total = (await zukoListNumbers()).filter(async n => await zukoIsRegistered(n)).length
+      let total = 0
+      for (const savedNumber of await zukoListNumbers()) {
+        if (await zukoIsRegistered(savedNumber)) total++
+      }
       if (zukoHub.sessions.size >= zukoCfg.maxSessions || total >= zukoCfg.maxSessions) {
         return send(chatId, 'Samahani, server imefikia kikomo cha sessions. Jaribu server nyingine.')
       }
