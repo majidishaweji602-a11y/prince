@@ -48,18 +48,12 @@ function lang(chatId) {
 }
 
 function menuKeyboard(chatId) {
-  const language = lang(chatId)
   return {
     inline_keyboard: [
       [{ text: '🔗 CONNECT WHATSAPP', callback_data: 'connect' }],
-      [
-        { text: '📊 CHECK STATUS', callback_data: 'status' },
-        { text: '📖 GUIDE', callback_data: 'guide' }
-      ],
-      [
-        { text: '🎧 SUPPORT', callback_data: 'support' },
-        { text: language === 'sw' ? '🇬🇧 English' : '🇹🇿 Kiswahili', callback_data: 'language' }
-      ]
+      [{ text: '📊 CHECK STATUS', callback_data: 'status' }, { text: '📖 GUIDE', callback_data: 'guide' }],
+      [{ text: '🎧 SUPPORT', callback_data: 'support' }, { text: '🌐 LANGUAGE / LUGHA', callback_data: 'languages' }],
+      [{ text: '👤 MY DASHBOARD', callback_data: 'dashboard' }]
     ]
   }
 }
@@ -222,9 +216,18 @@ async function callback(update) {
     })
     return send(chatId, copy[lang(chatId)].support, menuKeyboard(chatId))
   }
-  if (action === 'language') {
-    languageByChat.set(String(chatId), lang(chatId) === 'sw' ? 'en' : 'sw')
+  if (action === 'languages') return send(chatId, '🌐 CHOOSE YOUR LANGUAGE / CHAGUA LUGHA', languageKeyboard())
+  if (action.startsWith('lang:')) {
+    const selected = action.slice(5)
+    if (copy[selected]) languageByChat.set(String(chatId), selected)
     return home(chatId)
+  }
+  if (action === 'dashboard') return send(chatId, `👤 PRINCE MINI USER DASHBOARD\\n\\n${numberByChat.has(String(chatId)) ? '📱 WhatsApp number: saved in this chat' : '📱 No number submitted yet'}\\n🔐 Pairing requests are private to this Telegram chat.\\n📊 Use CHECK STATUS to refresh your connection.`, menuKeyboard(chatId))
+  if (action === 'admin') return adminPanel(chatId)
+  if (action === 'maintenance_toggle') {
+    if (!isAdmin(chatId)) return send(chatId, '⛔ Admin access required.')
+    maintenanceMode = !maintenanceMode
+    return adminPanel(chatId)
   }
   if (action === 'home') return home(chatId)
 }
