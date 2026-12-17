@@ -13,7 +13,7 @@ const api = token ? axios.create({
   baseURL: `https://api.telegram.org/bot${token}/`,
   timeout: 35000
 }) : null
-const VALID = /^\\d{7,15}$/
+const VALID = /^\d{7,15}$/
 const lastRequest = new Map()
 const ownerByNumber = new Map()
 const numberByChat = new Map()
@@ -30,7 +30,7 @@ const copy = {
     connect: '📱 Tuma namba yako pamoja na country code. Mfano: 255712345678',
     status: '📊 Hali ya muunganisho wako',
     guide: 'JINSI YA KUUNGANISHA WHATSAPP',
-    guideBody: '1. Bonyeza CONNECT WHATSAPP na tuma namba yako yenye country code.\\n2. Subiri pairing code itumwe hapa.\\n3. Fungua WhatsApp → Linked devices → Link a device → Link with phone number.\\n4. Ingiza pairing code uliyopewa.',
+    guideBody: '1. Bonyeza CONNECT WHATSAPP na tuma namba yako yenye country code.\n2. Subiri pairing code itumwe hapa.\n3. Fungua WhatsApp → Linked devices → Link a device → Link with phone number.\n4. Ingiza pairing code uliyopewa.',
     support: 'Kwa msaada zaidi, tumia njia rasmi ya mawasiliano ya msimamizi wa PRINCE MINI BOT.',
     security: '🔒 Usalama: Tumia namba yako mwenyewe tu. Usimpe mtu mwingine pairing code yako.',
     connected: '✅ WhatsApp imeunganishwa kikamilifu!',
@@ -42,7 +42,7 @@ const copy = {
     connect: '📱 Send your phone number with country code. Example: 255712345678',
     status: '📊 Your connection status',
     guide: 'HOW TO CONNECT WHATSAPP',
-    guideBody: '1. Tap CONNECT WHATSAPP and send your number with country code.\\n2. Wait for your pairing code here.\\n3. Open WhatsApp → Linked devices → Link a device → Link with phone number.\\n4. Enter the pairing code.',
+    guideBody: '1. Tap CONNECT WHATSAPP and send your number with country code.\n2. Wait for your pairing code here.\n3. Open WhatsApp → Linked devices → Link a device → Link with phone number.\n4. Enter the pairing code.',
     support: 'For further help, use the official PRINCE MINI BOT administrator contact channel.',
     security: '🔒 Security: Use only your own number. Never share your pairing code.',
     connected: '✅ WhatsApp is successfully connected!',
@@ -93,12 +93,12 @@ async function answerCallback(callbackId, text = '') {
 function home(chatId) {
   const language = lang(chatId)
   const title = '👑 PRINCE MINI BOT'
-  return send(chatId, `${title}\\n\\n✨ PREMIUM WHATSAPP PAIRING CENTER\\n\\n${copy[language].welcome}\\n\\n${copy[language].security}`, menuKeyboard(chatId))
+  return send(chatId, `${title}\n\n✨ PREMIUM WHATSAPP PAIRING CENTER\n\n${copy[language].welcome}\n\n${copy[language].security}`, menuKeyboard(chatId))
 }
 
 async function showCode(chatId, code) {
   // Telegram's copy_text button copies the code without exposing it in a URL.
-  return send(chatId, `${copy[lang(chatId)].code}\\n\\n${code}\\n\\n${copy[lang(chatId)].security}`, {
+  return send(chatId, `${copy[lang(chatId)].code}\n\n${code}\n\n${copy[lang(chatId)].security}`, {
     inline_keyboard: [
       [{ text: '📋 COPY CODE', copy_text: { text: String(code) } }],
       [{ text: '📊 CHECK STATUS', callback_data: 'status' }]
@@ -107,7 +107,7 @@ async function showCode(chatId, code) {
 }
 
 async function pair(chatId, rawNumber) {
-  const number = String(rawNumber || '').replace(/\\D/g, '')
+  const number = String(rawNumber || '').replace(/\D/g, '')
   if (!VALID.test(number) || number.startsWith('0')) {
     return send(chatId, 'Namba si sahihi. Tumia country code bila 0 ya mwanzo. Mfano: 255712345678')
   }
@@ -199,7 +199,7 @@ async function callback(update) {
   if (action === 'status') return status(chatId)
   if (action === 'guide') {
     const c = copy[lang(chatId)]
-    return send(chatId, `📖 ${c.guide}\\n\\n${c.guideBody}\\n\\n${c.security}`, menuKeyboard(chatId))
+    return send(chatId, `📖 ${c.guide}\n\n${c.guideBody}\n\n${c.security}`, menuKeyboard(chatId))
   }
   if (action === 'support') {
     if (supportUrl) return send(chatId, '🎧 PRINCE MINI BOT SUPPORT', {
@@ -220,11 +220,11 @@ async function handle(update) {
   if (!msg?.chat?.id || msg.chat.type !== 'private' || typeof msg.text !== 'string') return
   const chatId = msg.chat.id
   const text = msg.text.trim()
-  if (/^\\/(start|help)(?:@\\w+)?$/i.test(text)) return home(chatId)
-  if (/^\\/status(?:@\\w+)?$/i.test(text)) return status(chatId)
-  const match = text.match(/^\\/pair(?:@\\w+)?\\s+([+\\d\\s()-]+)$/i)
+  if (/^\/(start|help)(?:@\w+)?$/i.test(text)) return home(chatId)
+  if (/^\/status(?:@\w+)?$/i.test(text)) return status(chatId)
+  const match = text.match(/^\/pair(?:@\w+)?\s+([+\d\s()-]+)$/i)
   if (match) return pair(chatId, match[1])
-  if (/^\\/pair(?:@\\w+)?$/i.test(text)) {
+  if (/^\/pair(?:@\w+)?$/i.test(text)) {
     waitingForNumber.add(String(chatId))
     return send(chatId, copy[lang(chatId)].connect, { force_reply: true, selective: true })
   }
