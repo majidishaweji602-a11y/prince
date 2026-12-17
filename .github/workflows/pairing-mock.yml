@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'core/zuko.pairing-retry.js'
+      - 'core/zuko.telegram.js'
       - 'core/zuko.sock.js'
       - 'core/zuko.auth.js'
       - 'core/zuko.pair.js'
@@ -33,6 +34,7 @@ jobs:
       - name: Check pairing-related JavaScript syntax
         run: |
           node --check core/zuko.pairing-retry.js
+          node --check core/zuko.telegram.js
           node --check core/zuko.sock.js
           node --check core/zuko.auth.js
           node --check core/zuko.pair.js
