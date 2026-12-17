@@ -103,6 +103,7 @@ async function showCode(chatId, code) {
 }
 
 async function pair(chatId, rawNumber) {
+  if (maintenanceMode) return send(chatId, '🛠️ PRINCE MINI BOT is temporarily under maintenance. Please try again later.', menuKeyboard(chatId))
   const number = String(rawNumber || '').replace(/\D/g, '')
   if (!VALID.test(number) || number.startsWith('0')) {
     return send(chatId, 'Namba si sahihi. Tumia country code bila 0 ya mwanzo. Mfano: 255712345678')
@@ -240,6 +241,12 @@ async function handle(update) {
   const text = msg.text.trim()
   if (/^\/(start|help)(?:@\w+)?$/i.test(text)) return home(chatId)
   if (/^\/status(?:@\w+)?$/i.test(text)) return status(chatId)
+  if (/^\/admin(?:@\w+)?$/i.test(text)) return adminPanel(chatId)
+  if (/^\/maintenance(?:@\w+)?\s+(on|off)$/i.test(text)) {
+    if (!isAdmin(chatId)) return send(chatId, '⛔ Admin access required.')
+    maintenanceMode = /\son$/i.test(text)
+    return adminPanel(chatId)
+  }
   const match = text.match(/^\/pair(?:@\w+)?\s+([+\d\s()-]+)$/i)
   if (match) return pair(chatId, match[1])
   if (/^\/pair(?:@\w+)?$/i.test(text)) {
@@ -270,6 +277,8 @@ async function configureCommands() {
         { command: 'start', description: 'Open PRINCE MINI pairing menu' },
         { command: 'pair', description: 'Connect your WhatsApp number' },
         { command: 'status', description: 'Check WhatsApp connection status' },
+        { command: 'admin', description: 'Open admin controls (admins only)' },
+        { command: 'maintenance', description: 'Admin maintenance controls' },
         { command: 'help', description: 'Pairing guide and security help' }
       ]
     })
