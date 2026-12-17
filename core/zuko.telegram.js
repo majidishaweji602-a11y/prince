@@ -57,6 +57,11 @@ async function pair(chatId, rawNumber) {
     return send(chatId, 'Ombi la namba hii tayari linaendelea kupitia akaunti nyingine ya Telegram.')
   }
   const existing = zukoHub.pair.get(number)
+  if (existing?.status === 'ready' && existing.code) {
+    ownerByNumber.set(number, chatId)
+    numberByChat.set(String(chatId), number)
+    return send(chatId, `🔐 PRINCE MINI pairing code: ${existing.code}\\n\\nIngiza code hii ndani ya WhatsApp yako. Usimpe mtu mwingine.`)
+  }
   if (existing?.status === 'pending' && now - Number(existing.at || now) < 120000) {
     ownerByNumber.set(number, chatId)
     numberByChat.set(String(chatId), number)
@@ -137,7 +142,7 @@ async function poll() {
   while (!stopped) {
     try {
       const response = await api.get('getUpdates', {
-        params: { offset, timeout: 30, allowed_updates: ['message'] }
+        params: { offset, timeout: 30 }
       })
       for (const update of response.data?.result || []) {
         offset = update.update_id + 1
