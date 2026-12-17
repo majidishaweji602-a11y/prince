@@ -16,6 +16,7 @@ const VALID = /^\d{7,15}$/
 const lastRequest = new Map()
 const ownerByNumber = new Map()
 const numberByChat = new Map()
+const deliveredCodes = new Map()
 let offset = 0
 let stopped = false
 let started = false
@@ -60,7 +61,7 @@ async function pair(chatId, rawNumber) {
   if (existing?.status === 'ready' && existing.code) {
     ownerByNumber.set(number, chatId)
     numberByChat.set(String(chatId), number)
-    return send(chatId, `🔐 PRINCE MINI pairing code: ${existing.code}\\n\\nIngiza code hii ndani ya WhatsApp yako. Usimpe mtu mwingine.`)
+    return send(chatId, `🔐 PRINCE MINI pairing code: ${existing.code}\n\nIngiza code hii ndani ya WhatsApp yako. Usimpe mtu mwingine.`)
   }
   if (existing?.status === 'pending' && now - Number(existing.at || now) < 120000) {
     ownerByNumber.set(number, chatId)
@@ -138,7 +139,7 @@ async function handle(update) {
   return send(chatId, 'Sijaelewa ombi. Tuma /help kuona maelekezo.')
 }
 
-async function poll() {
+async function deliverReadyCodes() {\n  for (const [number, chatId] of ownerByNumber) {\n    const p = zukoHub.pair.get(number)\n    if (p?.status === 'ready' && p.code && deliveredCodes.get(number) !== p.code) {\n      deliveredCodes.set(number, p.code)\n      await send(chatId, `🔐 PRINCE MINI pairing code: ${p.code}\\n\\nIngiza code hii ndani ya WhatsApp yako. Usimpe mtu mwingine.`)\n    }\n  }\n}\n\nasync function poll() {
   while (!stopped) {
     try {
       const response = await api.get('getUpdates', {
@@ -164,6 +165,6 @@ export function zukoStartTelegram() {
   if (started) return
   started = true
   stopped = false
-  poll().catch(e => zukoLog.err(`Telegram polling stopped: ${e?.message || e}`))
+  setInterval(() => deliverReadyCodes().catch(e => zukoLog.warn(`Telegram code delivery failed: ${e?.message || e}`)), 3000).unref()\n  poll().catch(e => zukoLog.err(`Telegram polling stopped: ${e?.message || e}`))
   zukoLog.ok('PRINCE MINI Telegram pairing is running')
 }
