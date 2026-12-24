@@ -4,6 +4,16 @@ import { zukoLog } from '../lib/zuko.utils.js'
 
 const MEDIA_RE = /^(image|video|audio|sticker|document)Message$/
 
+// Keep the linked-device handshake on Mac Chrome. Apply Android/mobile identity
+// only to the media CDN HTTP request made by the .vv downloader.
+const ANDROID_MEDIA_REQUEST_OPTIONS = {
+  options: {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+    }
+  }
+}
+
 function payloadFor(type, content, buffer) {
   switch (type) {
     case 'imageMessage':
@@ -51,28 +61,42 @@ async function downloadFromMessage(sock, message, info) {
     throw new Error('Baileys downloadMediaMessage helper is unavailable')
   }
 
+  const media = info?.content
+  const flags = `type=${info?.type || 'unknown'} url=${!!media?.url} directPath=${!!media?.directPath} mediaKey=${!!media?.mediaKey} thumbnailDirectPath=${!!media?.thumbnailDirectPath}`
+  zukoLog.info(`[vv-debug] full-message attempt ${flags}`)
   const context = {
     logger: { info: () => {}, warn: () => {}, error: () => {} },
-    reuploadRequest: sock.updateMediaMessage
+    reuploadRequest: typeof sock.updateMediaMessage === 'function'
+      ? (original) => sock.updateMediaMessage(original)
+      : undefined
   }
 
   try {
-    return await downloadMediaMessage(message, 'buffer', {}, context)
+    const buffer = await downloadMediaMessage(message, 'buffer', ANDROID_MEDIA_REQUEST_OPTIONS, context)
+    zukoLog.info(`[vv-debug] full-message success bytes=${buffer?.length || 0}`)
+    return buffer
   } catch (firstError) {
+    zukoLog.warn(`[vv-debug] full-message failed ${flags} error=${firstError?.name || 'Error'}: ${firstError?.message || 'unknown'}`)
     // Some View Once deliveries contain mediaKey/directPath but no CDN URL.
     // Baileys' normal downloader cannot start in that state, so request the
     // original message again explicitly, then download the refreshed message.
-    const media = info?.content
     if (
       !media?.url &&
       !media?.thumbnailDirectPath &&
       media?.mediaKey &&
       typeof sock.updateMediaMessage === 'function'
     ) {
+      zukoLog.info('[vv-debug] requesting WhatsApp media re-upload')
       const refreshed = await sock.updateMediaMessage(message)
       if (refreshed?.message) {
-        return downloadMediaMessage(refreshed, 'buffer', {}, context)
+        const refreshedInfo = mediaInfo(refreshed.message)
+        const refreshedMedia = refreshedInfo?.content
+        zukoLog.info(`[vv-debug] re-upload returned media=${!!refreshedInfo} url=${!!refreshedMedia?.url} directPath=${!!refreshedMedia?.directPath} mediaKey=${!!refreshedMedia?.mediaKey}`)
+        const buffer = await downloadMediaMessage(refreshed, 'buffer', ANDROID_MEDIA_REQUEST_OPTIONS, context)
+        zukoLog.info(`[vv-debug] re-upload download success bytes=${buffer?.length || 0}`)
+        return buffer
       }
+      zukoLog.warn('[vv-debug] re-upload returned no message payload')
     }
     throw firstError
   }
@@ -110,13 +134,14 @@ async function fetchMedia(z, quoted) {
       throw new Error('Baileys returned an empty media buffer')
     } catch (error) {
       lastError = error
-      zukoLog.warn(`vv full-message download failed: ${error?.message || error}`)
+      zukoLog.warn(`[vv-debug] candidate failed error=${error?.name || 'Error'}: ${error?.message || 'unknown'}`)
     }
   }
 
   // Fallback for media that still has a valid CDN path. This also handles
   // quoted normal media when the full-message re-upload request is unavailable.
   const source = candidates.map((item) => mediaInfo(item.message)).find(Boolean)
+  zukoLog.info(`[vv-debug] candidate-count=${candidates.length} media-found=${!!source} type=${source?.type || 'none'} url=${!!source?.content?.url} directPath=${!!source?.content?.directPath} mediaKey=${!!source?.content?.mediaKey}`)
   if (source && (source.content?.url || source.content?.directPath)) {
     try {
       const media = await zukoDownload({ [source.type]: source.content })
